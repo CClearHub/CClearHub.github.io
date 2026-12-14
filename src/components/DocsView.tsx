@@ -85,7 +85,7 @@ export function DocsView({
                         name={app.icon}
                         iconUrl={app.iconUrl}
                         alt=""
-                        className="w-5 h-5 shrink-0"
+                        className="w-6 h-6 shrink-0"
                       />
                       <span className="truncate">{app.name}</span>
                     </button>
@@ -148,7 +148,7 @@ export function DocsView({
                           name={app.icon}
                           iconUrl={app.iconUrl}
                           alt={app.name}
-                          className="w-10 h-10 shrink-0"
+                          className="w-12 h-12 shrink-0"
                         />
                         <div className="min-w-0">
                           <p className="font-bold text-white truncate">{app.name}</p>
@@ -168,7 +168,7 @@ export function DocsView({
               {/* App Docs Header */}
               <div className="border-b border-white/10 pb-6 flex flex-wrap items-start justify-between gap-4">
                 <div className="flex items-center gap-4 min-w-0">
-                  <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-white/20 bg-white/[0.06] p-1.5">
+                  <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-white/20 bg-white/[0.06]">
                     <AppIcon
                       name={activeApp.icon}
                       iconUrl={activeApp.iconUrl}
