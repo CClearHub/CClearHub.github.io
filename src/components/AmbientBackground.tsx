@@ -20,9 +20,9 @@ uniform float u_mouseStrength;
 uniform float u_time;
 
 float hash21(vec2 p) {
-  p = fract(p * vec2(123.34, 456.21));
-  p += dot(p, p + 45.32);
-  return fract(p.x * p.y);
+  vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+  p3 += dot(p3, p3.yzx + 33.33);
+  return fract((p3.x + p3.y) * p3.z);
 }
 
 float noise(vec2 p) {
@@ -177,8 +177,8 @@ export function AmbientBackground() {
     };
 
     const getDpr = () => {
-      const maxDpr = window.innerWidth <= 640 ? 1 : 1.5;
-      return Math.min(window.devicePixelRatio || 1, maxDpr);
+      if (window.innerWidth <= 768) return 0.75;
+      return Math.min(window.devicePixelRatio || 1, 1.5);
     };
 
     const gl = canvas.getContext('webgl', {
@@ -217,18 +217,25 @@ export function AmbientBackground() {
         let uMouseStrength = gl.getUniformLocation(program, 'u_mouseStrength');
         let uTime = gl.getUniformLocation(program, 'u_time');
 
-        const resize = () => {
-          const dpr = getDpr();
+        let lastW = 0;
+        let lastH = 0;
+
+        const resize = (force = false) => {
           const w = window.innerWidth;
           const h = window.innerHeight;
+          // Ignore mobile address bar show/hide height changes so WebGL buffer is never wiped during scroll
+          if (!force && w === lastW && Math.abs(h - lastH) < 160) {
+            return;
+          }
+          lastW = w;
+          lastH = h;
+          const dpr = getDpr();
           canvas.width = Math.max(1, Math.floor(w * dpr));
           canvas.height = Math.max(1, Math.floor(h * dpr));
-          canvas.style.width = `${w}px`;
-          canvas.style.height = `${h}px`;
           gl.viewport(0, 0, canvas.width, canvas.height);
         };
 
-        resize();
+        resize(true);
 
         const renderFrame = (now: number) => {
           if (!program || gl.isContextLost()) return;
@@ -240,7 +247,7 @@ export function AmbientBackground() {
             pointer.strength += (targetStrength - pointer.strength) * 0.06;
           }
 
-          const elapsed = (now - startTime) * 0.001;
+          const elapsed = ((now - startTime) * 0.001) % 1000.0;
           gl.useProgram(program);
           gl.uniform2f(uResolution, canvas.width, canvas.height);
           gl.uniform2f(uMouse, pointer.x, 1.0 - pointer.y);
@@ -312,12 +319,13 @@ export function AmbientBackground() {
             uMouse = gl.getUniformLocation(program, 'u_mouse');
             uMouseStrength = gl.getUniformLocation(program, 'u_mouseStrength');
             uTime = gl.getUniformLocation(program, 'u_time');
-            resize();
+            resize(true);
             startLoop();
           }
         };
 
-        window.addEventListener('resize', resize, { passive: true });
+        const onResize = () => resize(false);
+        window.addEventListener('resize', onResize, { passive: true });
         document.addEventListener('visibilitychange', onVisibilityChange);
         motionQuery.addEventListener('change', onMotionChange);
         canvas.addEventListener('webglcontextlost', onContextLost);
@@ -333,7 +341,7 @@ export function AmbientBackground() {
         return () => {
           disposed = true;
           stopLoop();
-          window.removeEventListener('resize', resize);
+          window.removeEventListener('resize', onResize);
           document.removeEventListener('visibilitychange', onVisibilityChange);
           motionQuery.removeEventListener('change', onMotionChange);
           canvas.removeEventListener('webglcontextlost', onContextLost);
@@ -426,7 +434,7 @@ export function AmbientBackground() {
     <canvas
       ref={canvasRef}
       aria-hidden="true"
-      className="fixed inset-0 z-[1] pointer-events-none"
+      className="fixed inset-0 z-[1] h-[100lvh] w-full pointer-events-none"
     />
   );
 }

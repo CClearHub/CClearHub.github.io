@@ -1,4 +1,4 @@
-import type { RefObject } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import { Search, X } from 'lucide-react';
 import { SITE_CONFIG, type Language } from '../data/apps';
 
@@ -18,29 +18,136 @@ export function Header({
   searchInputRef,
 }: HeaderProps) {
   const isEn = lang === 'en';
+  const [hideTopRow, setHideTopRow] = useState(false);
+  const lastScrollY = useRef(0);
+
+  useEffect(() => {
+    lastScrollY.current = window.scrollY;
+
+    const onScroll = () => {
+      const currentY = window.scrollY;
+      const delta = currentY - lastScrollY.current;
+
+      if (currentY <= 24) {
+        setHideTopRow(false);
+      } else if (delta > 5 && currentY > 56) {
+        setHideTopRow(true);
+      } else if (delta < -6) {
+        setHideTopRow(false);
+      }
+
+      lastScrollY.current = currentY;
+    };
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   return (
-    <header className="sticky top-0 z-40 glass-bar">
-      <div className="hub-container py-3 flex flex-wrap items-center justify-between gap-3">
-        {/* Brand Logo (Telegram Avatar Reference) */}
-        <a
-          href="#top"
-          className="flex items-center gap-3 group rounded-xl py-1 pr-2 transition-opacity hover:opacity-95"
+    <header
+      className={`sticky top-0 z-40 glass-bar transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+        hideTopRow
+          ? 'sm:-translate-y-full sm:opacity-0 sm:pointer-events-none'
+          : 'sm:translate-y-0 sm:opacity-100'
+      }`}
+    >
+      <div className="hub-container py-3 flex flex-wrap sm:flex-nowrap items-center justify-between gap-x-3">
+        {/* Top Row on Mobile (collapses smoothly on scroll down) / Left & Right on Desktop */}
+        <div
+          className={`order-1 w-full sm:w-auto sm:contents flex items-center justify-between gap-2 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+            hideTopRow
+              ? 'max-h-0 opacity-0 -translate-y-3 mb-0 overflow-hidden pointer-events-none sm:max-h-none sm:opacity-100 sm:translate-y-0 sm:overflow-visible sm:pointer-events-auto'
+              : 'max-h-20 opacity-100 translate-y-0 mb-3 sm:mb-0'
+          }`}
         >
-          <img
-            src="/clear-hub-logo.png"
-            alt={SITE_CONFIG.name}
-            className="h-10 w-10 shrink-0 object-contain drop-shadow-[0_2px_10px_rgba(255,255,255,0.16)] transition-transform duration-300 group-hover:scale-105"
-          />
-          <span className="flex flex-col leading-none">
-            <span className="text-lg sm:text-xl font-bold tracking-tight bg-gradient-to-r from-white via-neutral-200 to-neutral-400 bg-clip-text text-transparent">
-              {SITE_CONFIG.name}
+          {/* Brand Logo */}
+          <a
+            href="#top"
+            className="flex items-center gap-2.5 sm:gap-3 group rounded-xl py-1 pr-1 sm:pr-2 transition-opacity hover:opacity-95 shrink-0"
+          >
+            <img
+              src="/clear-hub-logo.png"
+              alt={SITE_CONFIG.name}
+              className="h-8 w-8 sm:h-10 sm:w-10 shrink-0 object-contain drop-shadow-[0_2px_10px_rgba(255,255,255,0.16)] transition-transform duration-300 group-hover:scale-105"
+            />
+            <span className="flex flex-col leading-none">
+              <span className="text-base sm:text-xl font-bold tracking-tight bg-gradient-to-r from-white via-neutral-200 to-neutral-400 bg-clip-text text-transparent">
+                {SITE_CONFIG.name}
+              </span>
+              <span className="text-[11px] font-medium text-neutral-400 tracking-wide mt-0.5 hidden sm:block">
+                {isEn ? 'App & Tool Directory' : 'Каталог приложений'}
+              </span>
             </span>
-            <span className="text-[11px] font-medium text-neutral-400 tracking-wide mt-0.5 hidden sm:block">
-              {isEn ? 'App & Tool Directory' : 'Каталог приложений'}
-            </span>
-          </span>
-        </a>
+          </a>
+
+          {/* Social Links + Language Switcher (aligned right) */}
+          <div className="order-2 sm:order-3 ml-auto sm:ml-0 flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <nav aria-label={isEn ? 'Project links' : 'Ссылки проекта'} className="flex items-center gap-1.5 sm:gap-2">
+              <a
+                href={SITE_CONFIG.telegramUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Telegram"
+                title="Telegram"
+                className="glass-pill crystal-shine group flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-xl hover:border-white/40 transition-colors"
+              >
+                <img
+                  src="/icons/telegram-crystal.png"
+                  alt=""
+                  aria-hidden="true"
+                  className="h-5 w-5 sm:h-7 sm:w-7 object-contain drop-shadow-[0_2px_8px_rgba(255,255,255,0.18)] transition-transform duration-300 group-hover:scale-110"
+                />
+              </a>
+              <a
+                href={SITE_CONFIG.githubUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="GitHub"
+                title="GitHub"
+                className="glass-pill crystal-shine crystal-shine-delay group flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-xl hover:border-white/40 transition-colors"
+              >
+                <img
+                  src="/icons/github-crystal.png"
+                  alt=""
+                  aria-hidden="true"
+                  className="h-5 w-5 sm:h-7 sm:w-7 object-contain drop-shadow-[0_2px_8px_rgba(255,255,255,0.18)] transition-transform duration-300 group-hover:scale-110"
+                />
+              </a>
+            </nav>
+
+            {/* RU / EN Language Switcher */}
+            <div
+              role="group"
+              aria-label={isEn ? 'Language switcher' : 'Переключение языка'}
+              className="glass-pill inline-flex h-9 sm:h-11 items-center rounded-xl p-1 gap-0.5"
+            >
+              <button
+                type="button"
+                onClick={() => onLanguageChange('ru')}
+                aria-pressed={lang === 'ru'}
+                className={`h-7 sm:h-9 px-2 sm:px-2.5 rounded-lg text-xs font-semibold tracking-wide transition-colors cursor-pointer ${
+                  lang === 'ru'
+                    ? 'bg-white text-neutral-950 shadow-sm'
+                    : 'text-neutral-400 hover:text-white'
+                }`}
+              >
+                RU
+              </button>
+              <button
+                type="button"
+                onClick={() => onLanguageChange('en')}
+                aria-pressed={lang === 'en'}
+                className={`h-7 sm:h-9 px-2 sm:px-2.5 rounded-lg text-xs font-semibold tracking-wide transition-colors cursor-pointer ${
+                  lang === 'en'
+                    ? 'bg-white text-neutral-950 shadow-sm'
+                    : 'text-neutral-400 hover:text-white'
+                }`}
+              >
+                EN
+              </button>
+            </div>
+          </div>
+        </div>
 
         {/* Quick Search */}
         <div className="order-3 sm:order-2 w-full sm:w-auto sm:flex-1 sm:max-w-md lg:max-w-lg">
@@ -56,7 +163,7 @@ export function Header({
               onChange={(e) => onSearchChange(e.target.value)}
               placeholder={isEn ? 'Search apps and tags...' : 'Поиск приложений и тегов...'}
               aria-label={isEn ? 'Search app catalog' : 'Поиск по каталогу приложений'}
-              className={`w-full h-11 pl-10 ${searchQuery ? 'pr-11' : 'pr-4 md:pr-12'} rounded-xl bg-white/[0.045] border border-white/15 text-sm text-neutral-100 placeholder:text-neutral-400 focus:border-white/45 focus:bg-white/[0.08] transition-colors [&::-webkit-search-cancel-button]:hidden`}
+              className={`w-full h-11 pl-10 ${searchQuery ? 'pr-11' : 'pr-4 md:pr-12'} rounded-xl bg-white/[0.05] border border-white/15 text-sm text-neutral-100 placeholder:text-neutral-400 focus:border-white/45 focus:bg-white/[0.08] transition-colors [&::-webkit-search-cancel-button]:hidden`}
             />
             {searchQuery ? (
               <button
@@ -78,74 +185,6 @@ export function Header({
                 /
               </kbd>
             )}
-          </div>
-        </div>
-
-        {/* Social Links + Language Switcher */}
-        <div className="order-2 sm:order-3 flex items-center gap-2">
-          <nav aria-label={isEn ? 'Project links' : 'Ссылки проекта'} className="flex items-center gap-2">
-            <a
-              href={SITE_CONFIG.telegramUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="Telegram"
-              title="Telegram"
-              className="glass-pill crystal-shine group flex h-11 w-11 items-center justify-center rounded-xl hover:border-white/40 transition-colors"
-            >
-              <img
-                src="/icons/telegram-crystal.png"
-                alt=""
-                aria-hidden="true"
-                className="h-7 w-7 object-contain drop-shadow-[0_2px_8px_rgba(255,255,255,0.18)] transition-transform duration-300 group-hover:scale-110"
-              />
-            </a>
-            <a
-              href={SITE_CONFIG.githubUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="GitHub"
-              title="GitHub"
-              className="glass-pill crystal-shine crystal-shine-delay group flex h-11 w-11 items-center justify-center rounded-xl hover:border-white/40 transition-colors"
-            >
-              <img
-                src="/icons/github-crystal.png"
-                alt=""
-                aria-hidden="true"
-                className="h-7 w-7 object-contain drop-shadow-[0_2px_8px_rgba(255,255,255,0.18)] transition-transform duration-300 group-hover:scale-110"
-              />
-            </a>
-          </nav>
-
-          {/* RU / EN Language Switcher */}
-          <div
-            role="group"
-            aria-label={isEn ? 'Language switcher' : 'Переключение языка'}
-            className="glass-pill inline-flex h-11 items-center rounded-xl p-1 gap-0.5"
-          >
-            <button
-              type="button"
-              onClick={() => onLanguageChange('ru')}
-              aria-pressed={lang === 'ru'}
-              className={`h-9 px-2.5 rounded-lg text-xs font-semibold tracking-wide transition-colors cursor-pointer ${
-                lang === 'ru'
-                  ? 'bg-white text-neutral-950 shadow-sm'
-                  : 'text-neutral-400 hover:text-white'
-              }`}
-            >
-              RU
-            </button>
-            <button
-              type="button"
-              onClick={() => onLanguageChange('en')}
-              aria-pressed={lang === 'en'}
-              className={`h-9 px-2.5 rounded-lg text-xs font-semibold tracking-wide transition-colors cursor-pointer ${
-                lang === 'en'
-                  ? 'bg-white text-neutral-950 shadow-sm'
-                  : 'text-neutral-400 hover:text-white'
-              }`}
-            >
-              EN
-            </button>
           </div>
         </div>
       </div>
