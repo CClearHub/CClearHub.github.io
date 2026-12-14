@@ -197,7 +197,7 @@ export function App() {
           searchInputRef={searchInputRef}
         />
 
-        <main className="hub-container flex-1 py-8 sm:py-12">
+        <main className="hub-container flex-1 pt-36 pb-8 sm:pt-28 sm:pb-12">
           {/* Hero */}
           <section aria-labelledby="hero-heading" className="text-center max-w-3xl mx-auto">
             <img

@@ -20,6 +20,7 @@ export function Header({
   const isEn = lang === 'en';
   const [hideTopRow, setHideTopRow] = useState(false);
   const lastScrollY = useRef(0);
+  const lastToggleAt = useRef(0);
 
   useEffect(() => {
     lastScrollY.current = window.scrollY;
@@ -27,13 +28,22 @@ export function Header({
     const onScroll = () => {
       const currentY = window.scrollY;
       const delta = currentY - lastScrollY.current;
+      const now = performance.now();
 
       if (currentY <= 24) {
         setHideTopRow(false);
-      } else if (delta > 5 && currentY > 56) {
-        setHideTopRow(true);
-      } else if (delta < -6) {
-        setHideTopRow(false);
+      } else if (now - lastToggleAt.current > 180) {
+        if (delta > 8 && currentY > 72) {
+          setHideTopRow((prev) => {
+            if (!prev) lastToggleAt.current = now;
+            return true;
+          });
+        } else if (delta < -10) {
+          setHideTopRow((prev) => {
+            if (prev) lastToggleAt.current = now;
+            return false;
+          });
+        }
       }
 
       lastScrollY.current = currentY;
@@ -45,19 +55,19 @@ export function Header({
 
   return (
     <header
-      className={`sticky top-0 z-40 glass-bar transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+      className={`fixed top-0 inset-x-0 z-40 glass-bar transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform ${
         hideTopRow
-          ? 'sm:-translate-y-full sm:opacity-0 sm:pointer-events-none'
-          : 'sm:translate-y-0 sm:opacity-100'
+          ? '-translate-y-[52px] sm:-translate-y-full'
+          : 'translate-y-0'
       }`}
     >
       <div className="hub-container py-3 flex flex-wrap sm:flex-nowrap items-center justify-between gap-x-3">
-        {/* Top Row on Mobile (collapses smoothly on scroll down) / Left & Right on Desktop */}
+        {/* Top Row on Mobile (fades while header slides up cleanly) / Left & Right on Desktop */}
         <div
-          className={`order-1 w-full sm:w-auto sm:contents flex items-center justify-between gap-2 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          className={`order-1 w-full sm:w-auto sm:contents flex items-center justify-between gap-2 mb-3 sm:mb-0 transition-opacity duration-200 ${
             hideTopRow
-              ? 'max-h-0 opacity-0 -translate-y-3 mb-0 overflow-hidden pointer-events-none sm:max-h-none sm:opacity-100 sm:translate-y-0 sm:overflow-visible sm:pointer-events-auto'
-              : 'max-h-20 opacity-100 translate-y-0 mb-3 sm:mb-0'
+              ? 'opacity-0 pointer-events-none sm:opacity-100 sm:pointer-events-auto'
+              : 'opacity-100'
           }`}
         >
           {/* Brand Logo */}

@@ -72,7 +72,7 @@ void main() {
   float lens = exp(-dot(toMouse, toMouse) * 3.8) * u_mouseStrength;
   vec2 warpedP = p - toMouse * lens * 0.32;
 
-  float t = u_time * 0.16;
+  float t = u_time * 0.32;
 
   // Two-stage domain-warped liquid silk field
   vec2 q = vec2(
