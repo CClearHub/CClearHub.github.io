@@ -26,12 +26,12 @@ export function AppCard({ lang, app, liveVersion, onOpenDocs }: AppCardProps) {
     <article className="glass-card relative flex h-full w-full flex-col rounded-2xl p-6 sm:p-7 text-left">
       {/* Top Row: Icon + Badges */}
       <div className="flex items-start justify-between gap-3">
-        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-white/20 bg-white/[0.06] shadow-[inset_0_1px_0_rgba(255,255,255,0.2)]">
+        <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-white/20 bg-white/[0.06] p-1 shadow-[inset_0_1px_0_rgba(255,255,255,0.2)]">
           <AppIcon
             name={app.icon}
             iconUrl={app.iconUrl}
             alt={app.name}
-            className="w-7 h-7 text-neutral-100"
+            className="h-full w-full text-neutral-100"
           />
         </div>
 

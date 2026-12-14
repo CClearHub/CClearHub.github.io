@@ -63,7 +63,7 @@ export function AppIcon({ name, iconUrl, alt = '', className = 'w-6 h-6', style 
       <img
         src={iconUrl}
         alt={alt}
-        className={`${className} object-contain rounded-lg`}
+        className={`${className} block object-contain object-center rounded-lg`}
         loading="lazy"
       />
     );
