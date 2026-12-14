@@ -72,7 +72,7 @@ export const APPS: AppItem[] = [
     githubRepo: 'CClearHub/ClearCore',
     badge: 'FREE',
     icon: 'Shield',
-    iconUrl: '/apps/clearcore-logo.png',
+    iconUrl: '/apps/clearcore-logo.png?v=3',
     tags: [
       'бэкап',
       'резервные копии',
@@ -154,7 +154,7 @@ export const APPS: AppItem[] = [
     githubRepo: 'SHADXWBXRN244/gravecord',
     badge: 'FREE',
     icon: 'MessageSquare',
-    iconUrl: '/apps/shadowcord-logo.png',
+    iconUrl: '/apps/shadowcord-logo.png?v=3',
     tags: [
       'discord',
       'shadowcord',
