@@ -5,6 +5,7 @@ import { AppIcon, GitHubIcon } from './AppIcon';
 interface DocsViewProps {
   lang: Language;
   activeDocId: 'intro' | string;
+  versions: Record<string, string>;
   onSelectDoc: (docId: 'intro' | string) => void;
   onBackToCatalog: () => void;
 }
@@ -12,6 +13,7 @@ interface DocsViewProps {
 export function DocsView({
   lang,
   activeDocId,
+  versions,
   onSelectDoc,
   onBackToCatalog,
 }: DocsViewProps) {
@@ -150,7 +152,7 @@ export function DocsView({
                         />
                         <div className="min-w-0">
                           <p className="font-bold text-white truncate">{app.name}</p>
-                          <p className="text-xs text-neutral-400">{app.version}</p>
+                          <p className="text-xs text-neutral-400">{versions[app.id] ?? app.version}</p>
                         </div>
                       </div>
                       <p className="mt-2.5 text-xs sm:text-sm leading-relaxed text-neutral-300 line-clamp-3">
@@ -179,7 +181,7 @@ export function DocsView({
                       {activeApp.name}
                     </h1>
                     <p className="mt-1 text-xs sm:text-sm text-neutral-400">
-                      {activeApp.version} · {activeApp.platforms.join(' / ')}
+                      {versions[activeApp.id] ?? activeApp.version} · {activeApp.platforms.join(' / ')}
                     </p>
                   </div>
                 </div>

@@ -49,6 +49,7 @@ export interface AppItem {
   shortDescriptionEn?: string;
   platforms: string[];
   version: string;
+  githubRepo?: string;
   badge?: AppBadge;
   icon: string;
   iconUrl?: string;
@@ -68,6 +69,7 @@ export const APPS: AppItem[] = [
       'Free portable utility for Windows 10 and 11 that backs up game saves, app settings, and registry keys in one click. Auto-detects installed games, skips temporary cache, packs snapshots into ZIP archives or cloud folders, and restores cleanly even on a fresh Windows install — with zero installation or telemetry.',
     platforms: ['Windows 11', 'Windows 10'],
     version: 'v1.0.3',
+    githubRepo: 'CClearHub/ClearCore',
     badge: 'FREE',
     icon: 'Shield',
     iconUrl: '/apps/clearcore-logo.png',
@@ -138,6 +140,89 @@ export const APPS: AppItem[] = [
         'ClearCore работает полностью локально, не собирает телеметрию и не отправляет статистику на сторонние серверы. Все ваши файлы остаются только у вас на диске или в вашем личном облаке, а исходный код открыт на GitHub.',
       privacyEn:
         'ClearCore runs completely locally with zero telemetry, ads, or analytics. All your backups stay strictly on your drive or your own cloud folder, and the source code is open on GitHub.',
+    },
+  },
+  {
+    id: 'gravecord',
+    name: 'Gravecord',
+    shortDescription:
+      'Нативный клиент Discord для Windows 10 и 11 на Rust (GPUI) без Electron и лишнего расхода памяти. Включает встроенный SOCKS5 (TCP + UDP для голоса и стримов) и HTTP-прокси, 328 плагинов Vencord/Equicord, магазин тем, QuickCSS и автообновления без перезапуска.',
+    shortDescriptionEn:
+      'Native Rust (GPUI) Discord client for Windows 10 and 11 without Electron bloat. Features built-in SOCKS5 (TCP + UDP for voice and Go Live) and HTTP proxy support, 328 built-in Vencord/Equicord plugins, a theme store, QuickCSS, and live updates without restarting.',
+    platforms: ['Windows 11', 'Windows 10'],
+    version: 'v0.6.0.5',
+    githubRepo: 'SHADXWBXRN244/gravecord',
+    badge: 'FREE',
+    icon: 'MessageSquare',
+    iconUrl: '/apps/gravecord-logo.png',
+    tags: [
+      'discord',
+      'gravecord',
+      'rust',
+      'прокси',
+      'socks5',
+      'vencord',
+      'темы',
+      'клиент',
+    ],
+    downloadUrl:
+      'https://github.com/SHADXWBXRN244/gravecord/releases/latest/download/gravecord-setup.exe',
+    githubUrl: 'https://github.com/SHADXWBXRN244/gravecord',
+    docs: {
+      intro:
+        'Gravecord (Proxy Edition) — лёгкий нативный клиент Discord для Windows 10 и 11, написанный на Rust (GPUI) без браузерного движка Electron и DLL-инжекторов. Содержит 328 встроенных плагинов Vencord и Equicord, редактор тем и собственный сетевой стек с нативной поддержкой SOCKS5 TCP/UDP и HTTP-прокси.',
+      introEn:
+        'Gravecord (Proxy Edition) is a lightweight native Discord client for Windows 10 and 11 built in Rust (GPUI) with no Electron overhead or DLL injectors. Includes 328 built-in Vencord & Equicord plugins, a theme store, and native SOCKS5 TCP/UDP + HTTP proxy support.',
+      capabilities: [
+        'Работает нативно на Rust + GPUI — заметно меньше потребление ОЗУ и CPU по сравнению со стандартным Discord;',
+        'Встроенный SOCKS5 (TCP и UDP ASSOCIATE для голоса и Go Live) и HTTP-прокси прямо в настройках, плюс авто-фоллбэк на прямое соединение;',
+        'Проксирование WebView2 для капчи при входе, встроенных плееров и Activities;',
+        '328 встроенных плагинов Vencord/Equicord, магазин тем BetterDiscord, свои обои с затемнением и редактор QuickCSS;',
+        'Встроенный Questify (автовыполнение заданий Orbs) и подписанные автообновления.',
+      ],
+      capabilitiesEn: [
+        'Runs natively on Rust + GPUI with dramatically lower RAM and CPU usage than Electron Discord;',
+        'Built-in SOCKS5 (TCP + UDP ASSOCIATE for voice & Go Live) and HTTP proxy with optional fallback to direct;',
+        'Automatic WebView2 proxy forwarding for login captchas, embeds, and Activities;',
+        '328 built-in Vencord/Equicord plugins, BetterDiscord theme store, custom backgrounds, and QuickCSS editor;',
+        'Built-in Questify automation and signed automatic updates.',
+      ],
+      installSteps: [
+        'Скачайте установщик gravecord-setup.exe по кнопке «Скачать» на сайте (или портативный архив gravecord-portable.zip со страницы релизов на GitHub).',
+        'Запустите установщик и следуйте мастеру установки на Windows 10/11.',
+        'При необходимости нажмите кнопку Proxy прямо на экране входа (или в Settings → Proxy), чтобы указать локальный SOCKS5/HTTP прокси.',
+      ],
+      installStepsEn: [
+        'Download gravecord-setup.exe via the Download button (or grab gravecord-portable.zip from GitHub Releases).',
+        'Run the installer on Windows 10/11.',
+        'If needed, click Proxy right on the login screen (or Settings → Proxy) to configure your local SOCKS5/HTTP proxy.',
+      ],
+      installNote:
+        'Для работы голосовых каналов и демонстрации экрана Go Live через SOCKS5 ваш прокси-клиент (v2rayN, NekoBox, Clash Verge, sing-box) должен разрешать UDP forwarding.',
+      installNoteEn:
+        'For voice channels and Go Live screen sharing over SOCKS5, ensure UDP forwarding is enabled in your proxy client (v2rayN, NekoBox, Clash Verge, sing-box).',
+      faq: [
+        {
+          question: 'Как быстро проверить работу прокси в Gravecord?',
+          questionEn: 'How do I test my proxy connection in Gravecord?',
+          answer:
+            'Откройте Proxy на экране входа или Settings → Proxy, включите Enable Proxy, выберите схему SOCKS5 (рекомендуется для голоса), введите хост/порт (например 127.0.0.1:20808) и нажмите Test Connection — проверятся оба канала TCP и UDP.',
+          answerEn:
+            'Open Proxy on the login screen or Settings → Proxy, enable Proxy, select SOCKS5, enter host and port (e.g. 127.0.0.1:20808), and click Test Connection to verify both TCP and UDP.',
+        },
+        {
+          question: 'Нужно ли перезапускать клиент после изменения прокси?',
+          questionEn: 'Do I need to restart Gravecord after changing proxy settings?',
+          answer:
+            'Нет. При нажатии Save & Apply HTTP-пулы, Gateway, голос и WebView2 переключаются на лету без перезапуска программы.',
+          answerEn:
+            'No. Clicking Save & Apply updates HTTP pools, Gateway, voice, and WebView2 on the fly without restarting.',
+        },
+      ],
+      privacy:
+        'Gravecord — проект с открытым исходным кодом под лицензией GPL-3.0-or-later. Весь код и сборка релизов доступны в репозитории на GitHub. Учтите, что использование сторонних клиентов Discord выполняется на ваше усмотрение.',
+      privacyEn:
+        'Gravecord is open source under GPL-3.0-or-later, with full source code and automated builds available on GitHub. Note that third-party Discord clients are used at your own discretion.',
     },
   },
 ];

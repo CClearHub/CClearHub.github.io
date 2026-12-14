@@ -5,6 +5,7 @@ import { AppCard } from './components/AppCard';
 import { DocsView } from './components/DocsView';
 import { Header } from './components/Header';
 import { APPS, SITE_CONFIG, type Language } from './data/apps';
+import { useLatestVersions } from './hooks/useLatestVersions';
 
 function getInitialLanguage(): Language {
   try {
@@ -29,6 +30,7 @@ export function App() {
   const [lang, setLang] = useState<Language>(getInitialLanguage);
   const [searchQuery, setSearchQuery] = useState('');
   const [activeDocId, setActiveDocId] = useState<'intro' | string | null>(getDocFromHash);
+  const versions = useLatestVersions(APPS);
 
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const isEn = lang === 'en';
@@ -117,6 +119,7 @@ export function App() {
             <DocsView
               lang={lang}
               activeDocId={activeDocId}
+              versions={versions}
               onSelectDoc={openDocs}
               onBackToCatalog={closeDocs}
             />
@@ -149,7 +152,9 @@ export function App() {
                     className={
                       filteredApps.length === 1
                         ? 'max-w-md mx-auto'
-                        : 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-5 sm:gap-6'
+                        : filteredApps.length === 2
+                          ? 'max-w-4xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-6'
+                          : 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-5 sm:gap-6'
                     }
                   >
                     {filteredApps.map((app) => (
@@ -157,6 +162,7 @@ export function App() {
                         key={app.id}
                         lang={lang}
                         app={app}
+                        liveVersion={versions[app.id]}
                         onOpenDocs={openDocs}
                       />
                     ))}

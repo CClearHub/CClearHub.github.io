@@ -5,6 +5,7 @@ import { AppIcon, GitHubIcon } from './AppIcon';
 interface AppCardProps {
   lang: Language;
   app: AppItem;
+  liveVersion?: string;
   onOpenDocs: (appId: string) => void;
 }
 
@@ -16,9 +17,10 @@ const BADGE_STYLES: Record<AppBadge, string> = {
   PRO: 'bg-white/20 text-white border-white/40',
 };
 
-export function AppCard({ lang, app, onOpenDocs }: AppCardProps) {
+export function AppCard({ lang, app, liveVersion, onOpenDocs }: AppCardProps) {
   const isEn = lang === 'en';
   const description = isEn ? (app.shortDescriptionEn ?? app.shortDescription) : app.shortDescription;
+  const displayVersion = liveVersion ?? app.version;
 
   return (
     <article className="glass-card relative flex h-full w-full flex-col rounded-2xl p-6 sm:p-7 text-left">
@@ -42,7 +44,7 @@ export function AppCard({ lang, app, onOpenDocs }: AppCardProps) {
             </span>
           )}
           <span className="inline-flex items-center rounded-full border border-white/15 bg-white/[0.05] px-2.5 py-0.5 text-[11px] font-medium text-neutral-300">
-            {app.version}
+            {displayVersion}
           </span>
         </div>
       </div>
