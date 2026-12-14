@@ -1,0 +1,432 @@
+import { useEffect, useRef } from 'react';
+
+const VERTEX_SHADER = `
+attribute vec2 a_position;
+void main() {
+  gl_Position = vec4(a_position, 0.0, 1.0);
+}
+`;
+
+const FRAGMENT_SHADER = `
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+
+uniform vec2 u_resolution;
+uniform vec2 u_mouse;
+uniform float u_mouseStrength;
+uniform float u_time;
+
+float hash21(vec2 p) {
+  p = fract(p * vec2(123.34, 456.21));
+  p += dot(p, p + 45.32);
+  return fract(p.x * p.y);
+}
+
+float noise(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  vec2 u = f * f * (3.0 - 2.0 * f);
+  float a = hash21(i);
+  float b = hash21(i + vec2(1.0, 0.0));
+  float c = hash21(i + vec2(0.0, 1.0));
+  float d = hash21(i + vec2(1.0, 1.0));
+  return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+}
+
+float fbm(vec2 p) {
+  float value = 0.0;
+  float amp = 0.5;
+  mat2 rot = mat2(0.8, 0.6, -0.6, 0.8);
+  for (int i = 0; i < 4; i++) {
+    value += amp * noise(p);
+    p = rot * p * 2.02 + vec2(17.1, 31.7);
+    amp *= 0.5;
+  }
+  return value;
+}
+
+// Distance to hexagonal crystal cell edge for subtle geometric refraction
+float hexEdge(vec2 p) {
+  p *= 1.65;
+  vec2 r = vec2(1.0, 1.7320508);
+  vec2 h = r * 0.5;
+  vec2 a = mod(p, r) - h;
+  vec2 b = mod(p - h, r) - h;
+  vec2 gv = dot(a, a) < dot(b, b) ? a : b;
+  float edge = max(abs(gv.x), dot(abs(gv), normalize(r)));
+  return smoothstep(0.42, 0.5, edge);
+}
+
+void main() {
+  vec2 uv = gl_FragCoord.xy / u_resolution.xy;
+  float aspect = u_resolution.x / max(u_resolution.y, 1.0);
+  vec2 p = (uv - 0.5) * vec2(aspect, 1.0);
+
+  vec2 m = (u_mouse - 0.5) * vec2(aspect, 1.0);
+  vec2 toMouse = p - m;
+
+  // Smooth Gaussian optical dome warp (C-infinity smooth, zero pinch at cursor center)
+  float lens = exp(-dot(toMouse, toMouse) * 3.8) * u_mouseStrength;
+  vec2 warpedP = p - toMouse * lens * 0.32;
+
+  float t = u_time * 0.16;
+
+  // Two-stage domain-warped liquid silk field
+  vec2 q = vec2(
+    fbm(warpedP * 1.6 + vec2(t * 0.45, -t * 0.3)),
+    fbm(warpedP * 1.6 + vec2(-t * 0.35, t * 0.5) + vec2(5.2, 1.3))
+  );
+
+  vec2 r = vec2(
+    fbm(warpedP * 1.9 + 1.5 * q + vec2(1.7, 9.2) + t * 0.22),
+    fbm(warpedP * 1.9 + 1.5 * q + vec2(8.3, 2.8) - t * 0.18)
+  );
+
+  float flow = fbm(warpedP * 1.45 + 1.35 * r);
+
+  // Sculptural silk folds
+  float silk = smoothstep(0.18, 0.86, flow);
+
+  // Caustic light ridges formed along refracted wave crests
+  float waveA = sin((warpedP.x * 2.4 + warpedP.y * 1.6) + r.x * 4.8 + t * 1.3);
+  float waveB = cos((warpedP.y * 2.7 - warpedP.x * 1.4) + q.y * 4.2 - t * 1.1);
+  float ridgeA = pow(1.0 - abs(waveA), 6.0);
+  float ridgeB = pow(1.0 - abs(waveB), 7.0);
+  float caustics = clamp(ridgeA * 0.65 + ridgeB * 0.55, 0.0, 1.0);
+
+  // Faint hexagonal crystal lattice catching the caustic light
+  float hex = hexEdge(warpedP + r * 0.25);
+  float crystalFacet = hex * (0.14 + 0.55 * caustics);
+
+  // Studio spotlight & controlled monochrome luminance for text contrast
+  float vignette = 1.0 - smoothstep(0.25, 1.15, length(p * vec2(0.85, 1.0)));
+
+  float lum = 0.022;
+  lum += silk * 0.105;
+  lum += caustics * 0.24;
+  lum += crystalFacet * 0.09;
+  lum += lens * (0.12 + caustics * 0.16);
+  lum *= mix(0.48, 1.0, vignette);
+
+  // Subtle cool-neutral silver-charcoal grading (pure white/grey/black feel)
+  vec3 darkObsidian = vec3(0.02, 0.024, 0.031);
+  vec3 silverLight = vec3(0.92, 0.94, 0.97);
+  vec3 color = mix(darkObsidian, silverLight, clamp(lum, 0.0, 0.56));
+
+  gl_FragColor = vec4(color, 1.0);
+}
+`;
+
+function compileShader(
+  gl: WebGLRenderingContext,
+  type: number,
+  source: string
+): WebGLShader | null {
+  const shader = gl.createShader(type);
+  if (!shader) return null;
+  gl.shaderSource(shader, source);
+  gl.compileShader(shader);
+  if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+    gl.deleteShader(shader);
+    return null;
+  }
+  return shader;
+}
+
+function createProgram(gl: WebGLRenderingContext): WebGLProgram | null {
+  const vs = compileShader(gl, gl.VERTEX_SHADER, VERTEX_SHADER);
+  const fs = compileShader(gl, gl.FRAGMENT_SHADER, FRAGMENT_SHADER);
+  if (!vs || !fs) return null;
+
+  const program = gl.createProgram();
+  if (!program) return null;
+  gl.attachShader(program, vs);
+  gl.attachShader(program, fs);
+  gl.linkProgram(program);
+
+  gl.deleteShader(vs);
+  gl.deleteShader(fs);
+
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+    gl.deleteProgram(program);
+    return null;
+  }
+  return program;
+}
+
+export function AmbientBackground() {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+
+    const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const pointerFine = window.matchMedia('(pointer: fine)').matches;
+
+    const pointer = {
+      targetX: 0.5,
+      targetY: 0.5,
+      x: 0.5,
+      y: 0.5,
+      active: false,
+      strength: 0,
+    };
+
+    const getDpr = () => {
+      const maxDpr = window.innerWidth <= 640 ? 1 : 1.5;
+      return Math.min(window.devicePixelRatio || 1, maxDpr);
+    };
+
+    const gl = canvas.getContext('webgl', {
+      alpha: false,
+      antialias: false,
+      depth: false,
+      stencil: false,
+      powerPreference: 'low-power',
+      preserveDrawingBuffer: false,
+    });
+
+    if (gl) {
+      let program = createProgram(gl);
+      if (program) {
+        let rafId = 0;
+        let disposed = false;
+        let startTime = performance.now();
+
+        const initGLResources = (prog: WebGLProgram) => {
+          const buffer = gl.createBuffer();
+          gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+          gl.bufferData(
+            gl.ARRAY_BUFFER,
+            new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]),
+            gl.STATIC_DRAW
+          );
+          const posLoc = gl.getAttribLocation(prog, 'a_position');
+          gl.enableVertexAttribArray(posLoc);
+          gl.vertexAttribPointer(posLoc, 2, gl.FLOAT, false, 0, 0);
+          return buffer;
+        };
+
+        let buffer = initGLResources(program);
+        let uResolution = gl.getUniformLocation(program, 'u_resolution');
+        let uMouse = gl.getUniformLocation(program, 'u_mouse');
+        let uMouseStrength = gl.getUniformLocation(program, 'u_mouseStrength');
+        let uTime = gl.getUniformLocation(program, 'u_time');
+
+        const resize = () => {
+          const dpr = getDpr();
+          const w = window.innerWidth;
+          const h = window.innerHeight;
+          canvas.width = Math.max(1, Math.floor(w * dpr));
+          canvas.height = Math.max(1, Math.floor(h * dpr));
+          canvas.style.width = `${w}px`;
+          canvas.style.height = `${h}px`;
+          gl.viewport(0, 0, canvas.width, canvas.height);
+        };
+
+        resize();
+
+        const renderFrame = (now: number) => {
+          if (!program || gl.isContextLost()) return;
+
+          if (pointerFine) {
+            pointer.x += (pointer.targetX - pointer.x) * 0.055;
+            pointer.y += (pointer.targetY - pointer.y) * 0.055;
+            const targetStrength = pointer.active ? 1 : 0;
+            pointer.strength += (targetStrength - pointer.strength) * 0.06;
+          }
+
+          const elapsed = (now - startTime) * 0.001;
+          gl.useProgram(program);
+          gl.uniform2f(uResolution, canvas.width, canvas.height);
+          gl.uniform2f(uMouse, pointer.x, 1.0 - pointer.y);
+          gl.uniform1f(uMouseStrength, pointer.strength);
+          gl.uniform1f(uTime, elapsed);
+          gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        };
+
+        const tick = (now: number) => {
+          if (disposed || document.hidden || motionQuery.matches) {
+            rafId = 0;
+            return;
+          }
+          renderFrame(now);
+          rafId = window.requestAnimationFrame(tick);
+        };
+
+        const startLoop = () => {
+          if (disposed) return;
+          if (motionQuery.matches) {
+            renderFrame(startTime + 4500);
+            return;
+          }
+          if (!document.hidden && !rafId) {
+            rafId = window.requestAnimationFrame(tick);
+          }
+        };
+
+        const stopLoop = () => {
+          if (rafId) {
+            window.cancelAnimationFrame(rafId);
+            rafId = 0;
+          }
+        };
+
+        const onVisibilityChange = () => {
+          if (document.hidden) {
+            stopLoop();
+          } else {
+            startLoop();
+          }
+        };
+
+        const onMotionChange = () => {
+          stopLoop();
+          startLoop();
+        };
+
+        const onPointerMove = (e: MouseEvent) => {
+          pointer.targetX = e.clientX / Math.max(window.innerWidth, 1);
+          pointer.targetY = e.clientY / Math.max(window.innerHeight, 1);
+          pointer.active = true;
+        };
+
+        const onPointerLeave = () => {
+          pointer.active = false;
+        };
+
+        const onContextLost = (e: Event) => {
+          e.preventDefault();
+          stopLoop();
+        };
+
+        const onContextRestored = () => {
+          program = createProgram(gl);
+          if (program) {
+            buffer = initGLResources(program);
+            uResolution = gl.getUniformLocation(program, 'u_resolution');
+            uMouse = gl.getUniformLocation(program, 'u_mouse');
+            uMouseStrength = gl.getUniformLocation(program, 'u_mouseStrength');
+            uTime = gl.getUniformLocation(program, 'u_time');
+            resize();
+            startLoop();
+          }
+        };
+
+        window.addEventListener('resize', resize, { passive: true });
+        document.addEventListener('visibilitychange', onVisibilityChange);
+        motionQuery.addEventListener('change', onMotionChange);
+        canvas.addEventListener('webglcontextlost', onContextLost);
+        canvas.addEventListener('webglcontextrestored', onContextRestored);
+
+        if (pointerFine) {
+          window.addEventListener('mousemove', onPointerMove, { passive: true });
+          document.addEventListener('mouseleave', onPointerLeave);
+        }
+
+        startLoop();
+
+        return () => {
+          disposed = true;
+          stopLoop();
+          window.removeEventListener('resize', resize);
+          document.removeEventListener('visibilitychange', onVisibilityChange);
+          motionQuery.removeEventListener('change', onMotionChange);
+          canvas.removeEventListener('webglcontextlost', onContextLost);
+          canvas.removeEventListener('webglcontextrestored', onContextRestored);
+          if (pointerFine) {
+            window.removeEventListener('mousemove', onPointerMove);
+            document.removeEventListener('mouseleave', onPointerLeave);
+          }
+          if (buffer) gl.deleteBuffer(buffer);
+          if (program) gl.deleteProgram(program);
+        };
+      }
+    }
+
+    // Graceful 2D monochrome flowing-caustic fallback if WebGL is unavailable
+    const ctx2d = canvas.getContext('2d');
+    if (!ctx2d) return;
+
+    let raf2d = 0;
+    let disposed2d = false;
+    let width = window.innerWidth;
+    let height = window.innerHeight;
+
+    const resize2d = () => {
+      width = window.innerWidth;
+      height = window.innerHeight;
+      const dpr = getDpr();
+      canvas.width = Math.floor(width * dpr);
+      canvas.height = Math.floor(height * dpr);
+      canvas.style.width = `${width}px`;
+      canvas.style.height = `${height}px`;
+      ctx2d.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+
+    resize2d();
+
+    const draw2d = (time: number) => {
+      ctx2d.fillStyle = '#050608';
+      ctx2d.fillRect(0, 0, width, height);
+
+      const t = time * 0.0003;
+      const blobs = [
+        { x: 0.3 + Math.sin(t * 1.1) * 0.14, y: 0.35 + Math.cos(t * 0.8) * 0.12, r: 0.45, a: 0.1 },
+        { x: 0.72 + Math.cos(t * 0.9) * 0.14, y: 0.65 + Math.sin(t * 1.2) * 0.12, r: 0.5, a: 0.08 },
+      ];
+      const maxDim = Math.max(width, height);
+      for (const b of blobs) {
+        const g = ctx2d.createRadialGradient(
+          b.x * width,
+          b.y * height,
+          0,
+          b.x * width,
+          b.y * height,
+          maxDim * b.r
+        );
+        g.addColorStop(0, `rgba(255, 255, 255, ${b.a})`);
+        g.addColorStop(0.5, 'rgba(180, 185, 195, 0.03)');
+        g.addColorStop(1, 'rgba(5, 6, 8, 0)');
+        ctx2d.fillStyle = g;
+        ctx2d.beginPath();
+        ctx2d.arc(b.x * width, b.y * height, maxDim * b.r, 0, Math.PI * 2);
+        ctx2d.fill();
+      }
+    };
+
+    const tick2d = (now: number) => {
+      if (disposed2d || document.hidden || motionQuery.matches) {
+        raf2d = 0;
+        return;
+      }
+      draw2d(now);
+      raf2d = window.requestAnimationFrame(tick2d);
+    };
+
+    if (motionQuery.matches) {
+      draw2d(0);
+    } else {
+      raf2d = window.requestAnimationFrame(tick2d);
+    }
+
+    window.addEventListener('resize', resize2d, { passive: true });
+    return () => {
+      disposed2d = true;
+      if (raf2d) window.cancelAnimationFrame(raf2d);
+      window.removeEventListener('resize', resize2d);
+    };
+  }, []);
+
+  return (
+    <canvas
+      ref={canvasRef}
+      aria-hidden="true"
+      className="fixed inset-0 z-[1] pointer-events-none"
+    />
+  );
+}
