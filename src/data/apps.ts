@@ -4,45 +4,6 @@
  * Чтобы добавить своё приложение, просто допишите новый объект в массив `APPS` ниже.
  * Поля с суффиксом `En` необязательны: если их не указать, в английской версии
  * аккуратно отобразится основной текст.
- *
- * Шаблон нового приложения:
- * {
- *   id: 'my-app',
- *   name: 'Название приложения',
- *   shortDescription: 'Короткое описание в 1–2 строки для карточки.',
- *   shortDescriptionEn: 'Short 1-2 line description for the card.',
- *   fullDescription: 'Подробное описание для модального окна.',
- *   fullDescriptionEn: 'Detailed description for the modal window.',
- *   categories: ['Утилиты', 'ПК / Windows'], // 'Утилиты' | 'ПК / Windows' | 'Android' | 'Веб'
- *   platforms: ['Windows 11', 'Windows 10'],
- *   platformsEn: ['Windows 11', 'Windows 10'],
- *   version: 'v1.0.0',
- *   badge: 'NEW', // необязательно: 'NEW' | 'FREE' | 'BETA' | 'PRO' | 'OPEN SOURCE'
- *   icon: 'Sparkles', // имя иконки Lucide (или укажите iconUrl)
- *   iconUrl: '/apps/my-app-logo.png', // необязательно: путь к своей иконке
- *   accentColor: '#ffffff',
- *   tags: ['тег1', 'тег2'],
- *   features: ['Возможность 1', 'Возможность 2'],
- *   featuresEn: ['Feature 1', 'Feature 2'],
- *   size: '12.4 МБ',
- *   sizeEn: '12.4 MB',
- *   updatedAt: 'Декабрь 2026',
- *   updatedAtEn: 'December 2026',
- *   previews: [
- *     {
- *       title: 'Главный экран',
- *       titleEn: 'Main Screen',
- *       caption: 'Подпись к скриншоту',
- *       captionEn: 'Screenshot caption',
- *       accent: '#e4e4e7',
- *       imageUrl: '/apps/my-app-banner.webp', // или mockType: 'desktop'
- *     },
- *   ],
- *   links: [
- *     { label: 'Скачать', labelEn: 'Download', url: 'https://example.com/download', variant: 'primary', icon: 'download' },
- *     { label: 'GitHub', url: 'https://github.com/user/repo', variant: 'secondary', icon: 'github' },
- *   ],
- * }
  */
 
 export type Language = 'ru' | 'en';
@@ -58,41 +19,27 @@ export const SITE_CONFIG = {
   authorLabel: 'Clear Hub',
 } as const;
 
-export type AppCategory = 'Все' | 'Утилиты' | 'ПК / Windows' | 'Android' | 'Веб';
-
-export type CategoryMeta = {
-  id: AppCategory;
-  label: string;
-  labelEn: string;
-  icon: 'LayoutGrid' | 'Wrench' | 'Monitor' | 'Smartphone' | 'Globe';
-};
-
-export const CATEGORIES: CategoryMeta[] = [
-  { id: 'Все', label: 'Все', labelEn: 'All', icon: 'LayoutGrid' },
-  { id: 'Утилиты', label: 'Утилиты', labelEn: 'Utilities', icon: 'Wrench' },
-  { id: 'ПК / Windows', label: 'ПК / Windows', labelEn: 'PC / Windows', icon: 'Monitor' },
-  { id: 'Android', label: 'Android', labelEn: 'Android', icon: 'Smartphone' },
-  { id: 'Веб', label: 'Веб', labelEn: 'Web', icon: 'Globe' },
-];
-
 export type AppBadge = 'NEW' | 'FREE' | 'BETA' | 'PRO' | 'OPEN SOURCE';
 
-export interface AppActionLink {
-  label: string;
-  labelEn?: string;
-  url: string;
-  variant: 'primary' | 'secondary' | 'ghost';
-  icon?: 'download' | 'external' | 'github' | 'docs';
+export interface AppDocFaq {
+  question: string;
+  questionEn?: string;
+  answer: string;
+  answerEn?: string;
 }
 
-export interface AppPreview {
-  title: string;
-  titleEn?: string;
-  caption: string;
-  captionEn?: string;
-  accent: string;
-  imageUrl?: string;
-  mockType?: 'desktop' | 'mobile' | 'web' | 'terminal';
+export interface AppDocumentation {
+  intro: string;
+  introEn?: string;
+  capabilities: string[];
+  capabilitiesEn?: string[];
+  installSteps: string[];
+  installStepsEn?: string[];
+  installNote?: string;
+  installNoteEn?: string;
+  faq: AppDocFaq[];
+  privacy: string;
+  privacyEn?: string;
 }
 
 export interface AppItem {
@@ -100,25 +47,15 @@ export interface AppItem {
   name: string;
   shortDescription: string;
   shortDescriptionEn?: string;
-  fullDescription: string;
-  fullDescriptionEn?: string;
-  categories: Exclude<AppCategory, 'Все'>[];
   platforms: string[];
-  platformsEn?: string[];
   version: string;
   badge?: AppBadge;
   icon: string;
   iconUrl?: string;
-  accentColor: string;
   tags: string[];
-  features: string[];
-  featuresEn?: string[];
-  size?: string;
-  sizeEn?: string;
-  updatedAt?: string;
-  updatedAtEn?: string;
-  previews: AppPreview[];
-  links: AppActionLink[];
+  downloadUrl: string;
+  githubUrl: string;
+  docs: AppDocumentation;
 }
 
 export const APPS: AppItem[] = [
@@ -126,21 +63,14 @@ export const APPS: AppItem[] = [
     id: 'clearcore',
     name: 'ClearCore',
     shortDescription:
-      'Портативная утилита для быстрого резервного копирования и умного восстановления сохранений игр, настроек программ и веток реестра.',
+      'Бесплатная портативная утилита для Windows 10 и 11: сохраняет прогресс игр, настройки программ и ветки реестра в один клик. Сама находит установленные игры, фильтрует лишний кэш, упаковывает копии в ZIP-архивы или облако и корректно восстанавливает их даже после переустановки системы — без установки и телеметрии.',
     shortDescriptionEn:
-      'Lightweight standalone Windows utility to back up and smartly restore game saves, app settings, and registry keys.',
-    fullDescription:
-      'ClearCore — лёгкая, полностью портативная утилита для Windows (нативный C# / WPF на .NET Framework 4.x, без установки и сторонних зависимостей), созданная для быстрого резервного копирования и умного восстановления сохранений игр, настроек программ и веток реестра.',
-    fullDescriptionEn:
-      'ClearCore is a lightweight, standalone portable Windows utility (pure C# / WPF on .NET Framework 4.x, zero external runtime dependencies) designed to back up and restore game saves, application configurations, and Windows registry keys.',
-    categories: ['ПК / Windows', 'Утилиты'],
+      'Free portable utility for Windows 10 and 11 that backs up game saves, app settings, and registry keys in one click. Auto-detects installed games, skips temporary cache, packs snapshots into ZIP archives or cloud folders, and restores cleanly even on a fresh Windows install — with zero installation or telemetry.',
     platforms: ['Windows 11', 'Windows 10'],
-    platformsEn: ['Windows 11', 'Windows 10'],
     version: 'v1.0.3',
-    badge: 'OPEN SOURCE',
+    badge: 'FREE',
     icon: 'Shield',
     iconUrl: '/apps/clearcore-logo.png',
-    accentColor: '#ffffff',
     tags: [
       'бэкап',
       'резервные копии',
@@ -150,38 +80,64 @@ export const APPS: AppItem[] = [
       'backup',
       'portable',
     ],
-    features: [
-      'Автопоиск установленных игр и их сохранений',
-      'Бэкап программ и настроек перетаскиванием ярлыка',
-      'Восстановление в 1 клик после переустановки Windows',
-      'Сохранение в папки, ZIP-архивы и облако',
-    ],
-    featuresEn: [
-      'Auto-detects installed games and save files',
-      'Back up any app by dropping its shortcut or .exe',
-      'One-click restore after reinstalling Windows',
-      'Saves to folders, ZIP archives, and cloud storage',
-    ],
-    size: '724 КБ',
-    sizeEn: '724 KB',
-    updatedAt: 'Декабрь 2026',
-    updatedAtEn: 'December 2026',
-    previews: [],
-    links: [
-      {
-        label: 'Скачать ClearCore.exe',
-        labelEn: 'Download ClearCore.exe',
-        url: 'https://github.com/CClearHub/ClearCore/releases/latest/download/ClearCore.exe',
-        variant: 'primary',
-        icon: 'download',
-      },
-      {
-        label: 'GitHub',
-        labelEn: 'GitHub',
-        url: 'https://github.com/CClearHub/ClearCore',
-        variant: 'secondary',
-        icon: 'github',
-      },
-    ],
+    downloadUrl:
+      'https://github.com/CClearHub/ClearCore/releases/latest/download/ClearCore.exe',
+    githubUrl: 'https://github.com/CClearHub',
+    docs: {
+      intro:
+        'ClearCore — бесплатная портативная программа для резервного копирования и умного восстановления данных на Windows 10 и 11. Она сохраняет прогресс игр, конфигурации рабочих программ и нужные ветки реестра, а при переезде на чистую систему автоматически подстраивает пути и буквы дисков. Работает без инсталлятора и сторонних библиотек — достаточно одного файла.',
+      introEn:
+        'ClearCore is a free portable backup and smart restore manager for Windows 10 and 11. It preserves game saves, application configs, and registry keys, and automatically adapts user paths and drive letters when moving to a fresh Windows install. Works as a single standalone executable with zero dependencies.',
+      capabilities: [
+        'Сама находит установленные игры и их сохранения по обновляемой базе;',
+        'Находит настройки любых программ в AppData, ProgramData, Документах, MS Store и реестре — достаточно перетащить ярлык .lnk или .exe;',
+        'Автоматически отсеивает временный кэш, логи и отчёты о сбоях, сохраняя только важные конфиги и моды;',
+        'Зеркалирует файлы в папки Storage и создаёт сжатые ZIP-архивы с автоочисткой старых копий;',
+        'Защищает уже готовые бэкапы от случайной перезаписи и поддерживает облачную синхронизацию с автообновлением.',
+      ],
+      capabilitiesEn: [
+        'Automatically detects installed games and save locations using an updatable database;',
+        'Locates app settings across AppData, ProgramData, Documents, MS Store, and the Registry — just drop a .lnk or .exe;',
+        'Filters out temporary caches, logs, and crash dumps while keeping important configs and mods;',
+        'Mirrors backups into Storage folders and creates rotating ZIP snapshots automatically;',
+        'Protects existing backups from accidental overwrites and supports cloud sync with built-in OTA updates.',
+      ],
+      installSteps: [
+        'Скачайте ClearCore.exe по кнопке «Скачать» на сайте или со страницы релизов на GitHub.',
+        'Положите файл в любую удобную папку (программа портативная — рядом автоматически появятся config.json и папка Storage\\).',
+        'Запустите ClearCore.exe. Для работы с папкой Program Files или системными ветками реестра HKLM запускайте утилиту от имени Администратора.',
+      ],
+      installStepsEn: [
+        'Download ClearCore.exe using the Download button on this site or from the GitHub Releases page.',
+        'Place the executable into any folder (it is completely portable and creates config.json and Storage\\ next to itself).',
+        'Run ClearCore.exe. Run as Administrator when backing up or restoring paths inside Program Files or HKLM registry keys.',
+      ],
+      installNote:
+        'Некоторые антивирусы могут реагировать на неподписанные портативные утилиты, работающие с реестром и системными папками — это типичная ложная тревога. Исходный код полностью открыт, вы можете проверить его самостоятельно на GitHub.',
+      installNoteEn:
+        'Some antivirus tools may flag unsigned portable utilities that access the Registry and system folders — this is a common false positive. The source code is completely open and can be inspected directly on GitHub.',
+      faq: [
+        {
+          question: 'Что делать при переносе копий на чистую Windows?',
+          questionEn: 'How does restore work on a fresh Windows install?',
+          answer:
+            'Просто скопируйте папку с ClearCore и вашими бэкапами на новую систему и нажмите «Восстановить». Программа сама подставит актуальные %USERPROFILE%, %APPDATA%, %LOCALAPPDATA% и буквы дисков, а при необходимости создаст инструкцию для ручного переноса.',
+          answerEn:
+            'Simply copy the ClearCore folder and your backups to the new PC and click Restore. ClearCore automatically maps %USERPROFILE%, %APPDATA%, %LOCALAPPDATA%, and drive letters, and generates a manual fallback script if needed.',
+        },
+        {
+          question: 'Не удалится ли старый бэкап, если игра была удалена с ПК?',
+          questionEn: 'Will my backup be deleted if I uninstall a game?',
+          answer:
+            'Нет. В ClearCore включён безопасный режим Only Constructive: если исходная папка на диске исчезла или пуста, программа не затрёт уже сохранённую резервную копию.',
+          answerEn:
+            'No. ClearCore uses the safe Only Constructive mode by default: if a source folder is missing or empty, it never overwrites your existing backup.',
+        },
+      ],
+      privacy:
+        'ClearCore работает полностью локально, не собирает телеметрию и не отправляет статистику на сторонние серверы. Все ваши файлы остаются только у вас на диске или в вашем личном облаке, а исходный код открыт на GitHub.',
+      privacyEn:
+        'ClearCore runs completely locally with zero telemetry, ads, or analytics. All your backups stay strictly on your drive or your own cloud folder, and the source code is open on GitHub.',
+    },
   },
 ];

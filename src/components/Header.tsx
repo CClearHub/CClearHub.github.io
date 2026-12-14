@@ -167,9 +167,9 @@ export function Header({
               onChange={(e) => onSearchChange(e.target.value)}
               placeholder={isEn ? 'Search apps and tags...' : 'Поиск приложений и тегов...'}
               aria-label={isEn ? 'Search app catalog' : 'Поиск по каталогу приложений'}
-              className={`w-full h-11 pl-10 ${searchQuery ? 'pr-11' : 'pr-4 md:pr-12'} rounded-xl bg-white/[0.05] border border-white/15 text-sm text-neutral-100 placeholder:text-neutral-400 focus:border-white/45 focus:bg-white/[0.08] transition-colors [&::-webkit-search-cancel-button]:hidden`}
+              className={`w-full h-11 pl-10 ${searchQuery ? 'pr-11' : 'pr-4'} rounded-xl bg-white/[0.05] border border-white/15 text-sm text-neutral-100 placeholder:text-neutral-400 focus:border-white/45 focus:bg-white/[0.08] transition-colors [&::-webkit-search-cancel-button]:hidden`}
             />
-            {searchQuery ? (
+            {searchQuery && (
               <button
                 type="button"
                 onClick={() => {
@@ -181,13 +181,6 @@ export function Header({
               >
                 <X className="w-4 h-4" />
               </button>
-            ) : (
-              <kbd
-                aria-hidden="true"
-                className="hidden md:inline-flex items-center justify-center absolute right-3 px-2 py-0.5 text-[11px] font-medium text-neutral-400 bg-white/[0.06] border border-white/15 rounded-md pointer-events-none"
-              >
-                /
-              </kbd>
             )}
           </div>
         </div>
