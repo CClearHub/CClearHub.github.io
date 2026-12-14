@@ -144,7 +144,7 @@ export const APPS: AppItem[] = [
   },
   {
     id: 'gravecord',
-    name: 'Gravecord',
+    name: 'Shadowcord',
     shortDescription:
       'Нативный клиент Discord для Windows 10 и 11 на Rust (GPUI) без Electron и лишнего расхода памяти. Включает встроенный SOCKS5 (TCP + UDP для голоса и стримов) и HTTP-прокси, 328 плагинов Vencord/Equicord, магазин тем, QuickCSS и автообновления без перезапуска.',
     shortDescriptionEn:
@@ -154,10 +154,10 @@ export const APPS: AppItem[] = [
     githubRepo: 'SHADXWBXRN244/gravecord',
     badge: 'FREE',
     icon: 'MessageSquare',
-    iconUrl: '/apps/gravecord-logo.png',
+    iconUrl: '/apps/shadowcord-logo.png',
     tags: [
       'discord',
-      'gravecord',
+      'shadowcord',
       'rust',
       'прокси',
       'socks5',
@@ -170,9 +170,9 @@ export const APPS: AppItem[] = [
     githubUrl: 'https://github.com/SHADXWBXRN244/gravecord',
     docs: {
       intro:
-        'Gravecord (Proxy Edition) — лёгкий нативный клиент Discord для Windows 10 и 11, написанный на Rust (GPUI) без браузерного движка Electron и DLL-инжекторов. Содержит 328 встроенных плагинов Vencord и Equicord, редактор тем и собственный сетевой стек с нативной поддержкой SOCKS5 TCP/UDP и HTTP-прокси.',
+        'Shadowcord (Proxy Edition) — лёгкий нативный клиент Discord для Windows 10 и 11, написанный на Rust (GPUI) без браузерного движка Electron и DLL-инжекторов. Содержит 328 встроенных плагинов Vencord и Equicord, редактор тем и собственный сетевой стек с нативной поддержкой SOCKS5 TCP/UDP и HTTP-прокси.',
       introEn:
-        'Gravecord (Proxy Edition) is a lightweight native Discord client for Windows 10 and 11 built in Rust (GPUI) with no Electron overhead or DLL injectors. Includes 328 built-in Vencord & Equicord plugins, a theme store, and native SOCKS5 TCP/UDP + HTTP proxy support.',
+        'Shadowcord (Proxy Edition) is a lightweight native Discord client for Windows 10 and 11 built in Rust (GPUI) with no Electron overhead or DLL injectors. Includes 328 built-in Vencord & Equicord plugins, a theme store, and native SOCKS5 TCP/UDP + HTTP proxy support.',
       capabilities: [
         'Работает нативно на Rust + GPUI — заметно меньше потребление ОЗУ и CPU по сравнению со стандартным Discord;',
         'Встроенный SOCKS5 (TCP и UDP ASSOCIATE для голоса и Go Live) и HTTP-прокси прямо в настройках, плюс авто-фоллбэк на прямое соединение;',
@@ -203,8 +203,8 @@ export const APPS: AppItem[] = [
         'For voice channels and Go Live screen sharing over SOCKS5, ensure UDP forwarding is enabled in your proxy client (v2rayN, NekoBox, Clash Verge, sing-box).',
       faq: [
         {
-          question: 'Как быстро проверить работу прокси в Gravecord?',
-          questionEn: 'How do I test my proxy connection in Gravecord?',
+          question: 'Как быстро проверить работу прокси в Shadowcord?',
+          questionEn: 'How do I test my proxy connection in Shadowcord?',
           answer:
             'Откройте Proxy на экране входа или Settings → Proxy, включите Enable Proxy, выберите схему SOCKS5 (рекомендуется для голоса), введите хост/порт (например 127.0.0.1:20808) и нажмите Test Connection — проверятся оба канала TCP и UDP.',
           answerEn:
@@ -212,7 +212,7 @@ export const APPS: AppItem[] = [
         },
         {
           question: 'Нужно ли перезапускать клиент после изменения прокси?',
-          questionEn: 'Do I need to restart Gravecord after changing proxy settings?',
+          questionEn: 'Do I need to restart Shadowcord after changing proxy settings?',
           answer:
             'Нет. При нажатии Save & Apply HTTP-пулы, Gateway, голос и WebView2 переключаются на лету без перезапуска программы.',
           answerEn:
@@ -220,9 +220,9 @@ export const APPS: AppItem[] = [
         },
       ],
       privacy:
-        'Gravecord — проект с открытым исходным кодом под лицензией GPL-3.0-or-later. Весь код и сборка релизов доступны в репозитории на GitHub. Учтите, что использование сторонних клиентов Discord выполняется на ваше усмотрение.',
+        'Shadowcord — проект с открытым исходным кодом под лицензией GPL-3.0-or-later. Весь код и сборка релизов доступны в репозитории на GitHub. Учтите, что использование сторонних клиентов Discord выполняется на ваше усмотрение.',
       privacyEn:
-        'Gravecord is open source under GPL-3.0-or-later, with full source code and automated builds available on GitHub. Note that third-party Discord clients are used at your own discretion.',
+        'Shadowcord is open source under GPL-3.0-or-later, with full source code and automated builds available on GitHub. Note that third-party Discord clients are used at your own discretion.',
     },
   },
 ];
