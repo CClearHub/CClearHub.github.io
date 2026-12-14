@@ -90,11 +90,15 @@ void main() {
   // Sculptural silk folds
   float silk = smoothstep(0.18, 0.86, flow);
 
-  // Caustic light ridges formed along refracted wave crests
+  // Caustic light ridges formed along refracted wave crests (no pow() to avoid Adreno/Mali NaN)
   float waveA = sin((warpedP.x * 2.4 + warpedP.y * 1.6) + r.x * 4.8 + t * 1.3);
   float waveB = cos((warpedP.y * 2.7 - warpedP.x * 1.4) + q.y * 4.2 - t * 1.1);
-  float ridgeA = pow(1.0 - abs(waveA), 6.0);
-  float ridgeB = pow(1.0 - abs(waveB), 7.0);
+  float bA = clamp(1.0 - abs(waveA), 0.0, 1.0);
+  float bA2 = bA * bA;
+  float ridgeA = bA2 * bA2 * bA2;
+  float bB = clamp(1.0 - abs(waveB), 0.0, 1.0);
+  float bB2 = bB * bB;
+  float ridgeB = bB2 * bB2 * bB2 * bB;
   float caustics = clamp(ridgeA * 0.65 + ridgeB * 0.55, 0.0, 1.0);
 
   // Faint hexagonal crystal lattice catching the caustic light
@@ -247,7 +251,8 @@ export function AmbientBackground() {
             pointer.strength += (targetStrength - pointer.strength) * 0.06;
           }
 
-          const elapsed = ((now - startTime) * 0.001) % 1000.0;
+          const speed = motionQuery.matches ? 0.35 : 1.0;
+          const elapsed = (((now - startTime) * 0.001) * speed) % 1000.0;
           gl.useProgram(program);
           gl.uniform2f(uResolution, canvas.width, canvas.height);
           gl.uniform2f(uMouse, pointer.x, 1.0 - pointer.y);
@@ -257,7 +262,7 @@ export function AmbientBackground() {
         };
 
         const tick = (now: number) => {
-          if (disposed || document.hidden || motionQuery.matches) {
+          if (disposed || document.hidden) {
             rafId = 0;
             return;
           }
@@ -267,10 +272,6 @@ export function AmbientBackground() {
 
         const startLoop = () => {
           if (disposed) return;
-          if (motionQuery.matches) {
-            renderFrame(startTime + 4500);
-            return;
-          }
           if (!document.hidden && !rafId) {
             rafId = window.requestAnimationFrame(tick);
           }

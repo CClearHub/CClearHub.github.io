@@ -55,21 +55,15 @@ export function Header({
 
   return (
     <header
-      className={`fixed top-0 inset-x-0 z-40 glass-bar transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform ${
+      className={`fixed top-0 inset-x-0 z-40 glass-bar transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform ${
         hideTopRow
-          ? '-translate-y-[52px] sm:-translate-y-full'
-          : 'translate-y-0'
+          ? '-translate-y-full opacity-0 pointer-events-none'
+          : 'translate-y-0 opacity-100'
       }`}
     >
       <div className="hub-container py-3 flex flex-wrap sm:flex-nowrap items-center justify-between gap-x-3">
-        {/* Top Row on Mobile (fades while header slides up cleanly) / Left & Right on Desktop */}
-        <div
-          className={`order-1 w-full sm:w-auto sm:contents flex items-center justify-between gap-2 mb-3 sm:mb-0 transition-opacity duration-200 ${
-            hideTopRow
-              ? 'opacity-0 pointer-events-none sm:opacity-100 sm:pointer-events-auto'
-              : 'opacity-100'
-          }`}
-        >
+        {/* Top Row on Mobile / Left & Right on Desktop */}
+        <div className="order-1 w-full sm:w-auto sm:contents flex items-center justify-between gap-2 mb-3 sm:mb-0">
           {/* Brand Logo */}
           <a
             href="#top"
