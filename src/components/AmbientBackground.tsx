@@ -18,6 +18,7 @@ uniform vec2 u_resolution;
 uniform vec2 u_mouse;
 uniform float u_mouseStrength;
 uniform float u_time;
+uniform float u_isMobile;
 
 float hash21(vec2 p) {
   vec3 p3 = fract(vec3(p.xyx) * 0.1031);
@@ -57,7 +58,8 @@ float hexEdge(vec2 p) {
   vec2 b = mod(p - h, r) - h;
   vec2 gv = dot(a, a) < dot(b, b) ? a : b;
   float edge = max(abs(gv.x), dot(abs(gv), normalize(r)));
-  return smoothstep(0.42, 0.5, edge);
+  float hexStart = mix(0.42, 0.28, u_isMobile);
+  return smoothstep(hexStart, 0.5, edge);
 }
 
 void main() {
@@ -93,10 +95,10 @@ void main() {
   // Caustic light ridges formed along refracted wave crests (no pow() to avoid Adreno/Mali NaN)
   float waveA = sin((warpedP.x * 2.4 + warpedP.y * 1.6) + r.x * 4.8 + t * 1.3);
   float waveB = cos((warpedP.y * 2.7 - warpedP.x * 1.4) + q.y * 4.2 - t * 1.1);
-  float bA = clamp(1.0 - abs(waveA), 0.0, 1.0);
+  float bA = clamp(1.0 - mix(abs(waveA), waveA * waveA, u_isMobile), 0.0, 1.0);
   float bA2 = bA * bA;
   float ridgeA = bA2 * bA2 * bA2;
-  float bB = clamp(1.0 - abs(waveB), 0.0, 1.0);
+  float bB = clamp(1.0 - mix(abs(waveB), waveB * waveB, u_isMobile), 0.0, 1.0);
   float bB2 = bB * bB;
   float ridgeB = bB2 * bB2 * bB2 * bB;
   float caustics = clamp(ridgeA * 0.65 + ridgeB * 0.55, 0.0, 1.0);
@@ -170,6 +172,7 @@ export function AmbientBackground() {
 
     const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
     const pointerFine = window.matchMedia('(pointer: fine)').matches;
+    const isMobile = !pointerFine || window.innerWidth <= 768;
 
     const pointer = {
       targetX: 0.5,
@@ -181,8 +184,7 @@ export function AmbientBackground() {
     };
 
     const getDpr = () => {
-      if (window.innerWidth <= 768) return 0.75;
-      return Math.min(window.devicePixelRatio || 1, 1.5);
+      return Math.min(window.devicePixelRatio || 1, isMobile ? 1.25 : 1.5);
     };
 
     const gl = canvas.getContext('webgl', {
@@ -220,6 +222,7 @@ export function AmbientBackground() {
         let uMouse = gl.getUniformLocation(program, 'u_mouse');
         let uMouseStrength = gl.getUniformLocation(program, 'u_mouseStrength');
         let uTime = gl.getUniformLocation(program, 'u_time');
+        let uIsMobile = gl.getUniformLocation(program, 'u_isMobile');
 
         let lastW = 0;
         let lastH = 0;
@@ -228,7 +231,7 @@ export function AmbientBackground() {
           const w = window.innerWidth;
           const h = window.innerHeight;
           // Ignore mobile address bar show/hide height changes so WebGL buffer is never wiped during scroll
-          if (!force && w === lastW && Math.abs(h - lastH) < 160) {
+          if (!force && w === lastW && (isMobile || Math.abs(h - lastH) < 160)) {
             return;
           }
           lastW = w;
@@ -258,6 +261,7 @@ export function AmbientBackground() {
           gl.uniform2f(uMouse, pointer.x, 1.0 - pointer.y);
           gl.uniform1f(uMouseStrength, pointer.strength);
           gl.uniform1f(uTime, elapsed);
+          gl.uniform1f(uIsMobile, isMobile ? 1.0 : 0.0);
           gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
         };
 
@@ -320,6 +324,7 @@ export function AmbientBackground() {
             uMouse = gl.getUniformLocation(program, 'u_mouse');
             uMouseStrength = gl.getUniformLocation(program, 'u_mouseStrength');
             uTime = gl.getUniformLocation(program, 'u_time');
+            uIsMobile = gl.getUniformLocation(program, 'u_isMobile');
             resize(true);
             startLoop();
           }
