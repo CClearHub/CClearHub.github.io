@@ -95,10 +95,10 @@ void main() {
   // Caustic light ridges formed along refracted wave crests (no pow() to avoid Adreno/Mali NaN)
   float waveA = sin((warpedP.x * 2.4 + warpedP.y * 1.6) + r.x * 4.8 + t * 1.3);
   float waveB = cos((warpedP.y * 2.7 - warpedP.x * 1.4) + q.y * 4.2 - t * 1.1);
-  float bA = clamp(1.0 - mix(abs(waveA), waveA * waveA, u_isMobile), 0.0, 1.0);
+  float bA = clamp(1.0 - abs(waveA), 0.0, 1.0);
   float bA2 = bA * bA;
   float ridgeA = bA2 * bA2 * bA2;
-  float bB = clamp(1.0 - mix(abs(waveB), waveB * waveB, u_isMobile), 0.0, 1.0);
+  float bB = clamp(1.0 - abs(waveB), 0.0, 1.0);
   float bB2 = bB * bB;
   float ridgeB = bB2 * bB2 * bB2 * bB;
   float caustics = clamp(ridgeA * 0.65 + ridgeB * 0.55, 0.0, 1.0);
