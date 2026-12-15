@@ -58,7 +58,24 @@ float hexEdge(vec2 p) {
   vec2 b = mod(p - h, r) - h;
   vec2 gv = dot(a, a) < dot(b, b) ? a : b;
   float edge = max(abs(gv.x), dot(abs(gv), normalize(r)));
-  return smoothstep(0.5 - u_hexSoft, 0.5, edge);
+#ifdef HAS_DERIV
+  // Keep the lattice line at least ~1.5 screen pixels wide so it never stair-steps
+  float aa = max(u_hexSoft, fwidth(edge) * 1.5);
+#else
+  float aa = u_hexSoft;
+#endif
+  return smoothstep(0.5 - aa, 0.5, edge);
+}
+
+// Anti-aliased Gaussian ridge: widens itself when the line would get thinner than a pixel
+// and lowers its intensity accordingly, so lines stay smooth and do not flicker.
+float ridge(float w, float baseS) {
+#ifdef HAS_DERIV
+  float s = max(baseS, fwidth(w) * 1.25);
+#else
+  float s = baseS * 1.6;
+#endif
+  return exp(-(w * w) / (s * s)) * (baseS / s);
 }
 
 void main() {
@@ -91,15 +108,11 @@ void main() {
   // Sculptural silk folds
   float silk = smoothstep(0.18, 0.86, flow);
 
-  // Caustic light ridges: use 1 - w^2 (smooth crest, no abs() cusp) so thin lines never alias into stair-steps
+  // Caustic light ridges (anti-aliased, see ridge())
   float waveA = sin((warpedP.x * 2.4 + warpedP.y * 1.6) + r.x * 4.8 + t * 1.3);
   float waveB = cos((warpedP.y * 2.7 - warpedP.x * 1.4) + q.y * 4.2 - t * 1.1);
-  float bA = clamp(1.0 - waveA * waveA, 0.0, 1.0);
-  float bA2 = bA * bA;
-  float ridgeA = bA2 * bA2 * bA2;
-  float bB = clamp(1.0 - waveB * waveB, 0.0, 1.0);
-  float bB2 = bB * bB;
-  float ridgeB = bB2 * bB2 * bB2 * bB;
+  float ridgeA = ridge(waveA, 0.408);
+  float ridgeB = ridge(waveB, 0.378);
   float caustics = clamp(ridgeA * 0.65 + ridgeB * 0.55, 0.0, 1.0);
 
   // Faint hexagonal crystal lattice catching the caustic light
@@ -142,8 +155,14 @@ function compileShader(
 }
 
 function createProgram(gl: WebGLRenderingContext): WebGLProgram | null {
+  const hasDeriv = !!gl.getExtension('OES_standard_derivatives');
+  const fsSource = hasDeriv
+    ? `#extension GL_OES_standard_derivatives : enable\n#define HAS_DERIV 1\n${FRAGMENT_SHADER}`
+    : FRAGMENT_SHADER;
   const vs = compileShader(gl, gl.VERTEX_SHADER, VERTEX_SHADER);
-  const fs = compileShader(gl, gl.FRAGMENT_SHADER, FRAGMENT_SHADER);
+  const fs =
+    compileShader(gl, gl.FRAGMENT_SHADER, fsSource) ??
+    (hasDeriv ? compileShader(gl, gl.FRAGMENT_SHADER, FRAGMENT_SHADER) : null);
   if (!vs || !fs) return null;
 
   const program = gl.createProgram();
