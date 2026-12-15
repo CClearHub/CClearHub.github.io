@@ -18,6 +18,7 @@ uniform vec2 u_resolution;
 uniform vec2 u_mouse;
 uniform float u_mouseStrength;
 uniform float u_time;
+uniform float u_hexSoft;
 
 float hash21(vec2 p) {
   vec3 p3 = fract(vec3(p.xyx) * 0.1031);
@@ -57,7 +58,7 @@ float hexEdge(vec2 p) {
   vec2 b = mod(p - h, r) - h;
   vec2 gv = dot(a, a) < dot(b, b) ? a : b;
   float edge = max(abs(gv.x), dot(abs(gv), normalize(r)));
-  return smoothstep(0.42, 0.5, edge);
+  return smoothstep(0.5 - u_hexSoft, 0.5, edge);
 }
 
 void main() {
@@ -185,7 +186,7 @@ export function AmbientBackground() {
     };
 
     const getDpr = () => {
-      if (isMobile) return 0.5;
+      if (isMobile) return Math.min(window.devicePixelRatio || 1, 1.25);
       return Math.min(window.devicePixelRatio || 1, 1.5);
     };
 
@@ -224,7 +225,7 @@ export function AmbientBackground() {
         let uMouse = gl.getUniformLocation(program, 'u_mouse');
         let uMouseStrength = gl.getUniformLocation(program, 'u_mouseStrength');
         let uTime = gl.getUniformLocation(program, 'u_time');
-
+        let uHexSoft = gl.getUniformLocation(program, 'u_hexSoft');
         let lastW = 0;
         let lastH = 0;
 
@@ -262,6 +263,7 @@ export function AmbientBackground() {
           gl.uniform2f(uMouse, pointer.x, 1.0 - pointer.y);
           gl.uniform1f(uMouseStrength, pointer.strength);
           gl.uniform1f(uTime, elapsed);
+          gl.uniform1f(uHexSoft, isMobile ? 0.2 : 0.08);
           gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
         };
 
@@ -327,6 +329,7 @@ export function AmbientBackground() {
             uMouse = gl.getUniformLocation(program, 'u_mouse');
             uMouseStrength = gl.getUniformLocation(program, 'u_mouseStrength');
             uTime = gl.getUniformLocation(program, 'u_time');
+            uHexSoft = gl.getUniformLocation(program, 'u_hexSoft');
             resize(true);
             startLoop();
           }
