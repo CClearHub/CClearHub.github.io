@@ -29,7 +29,8 @@ float hash21(vec2 p) {
 float noise(vec2 p) {
   vec2 i = floor(p);
   vec2 f = fract(p);
-  vec2 u = f * f * (3.0 - 2.0 * f);
+  // Quintic fade (C2-continuous) so the value-noise grid never shows up as creases or square cells
+  vec2 u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
   float a = hash21(i);
   float b = hash21(i + vec2(1.0, 0.0));
   float c = hash21(i + vec2(0.0, 1.0));
@@ -113,11 +114,11 @@ void main() {
   float waveB = cos((warpedP.y * 2.7 - warpedP.x * 1.4) + q.y * 4.2 - t * 1.1);
   float ridgeA = ridge(waveA, 0.408);
   float ridgeB = ridge(waveB, 0.378);
-  float caustics = clamp(ridgeA * 0.65 + ridgeB * 0.55, 0.0, 1.0);
+  float caustics = 1.0 - exp(-(ridgeA * 0.65 + ridgeB * 0.55) * 1.6);
 
   // Faint hexagonal crystal lattice catching the caustic light
-  float hex = hexEdge(warpedP + r * 0.25);
-  float crystalFacet = hex * (0.14 + 0.55 * caustics);
+  // Hexagonal lattice removed: its cell-selection had discontinuities that produced hard jagged creases
+  float crystalFacet = 0.0;
 
   // Studio spotlight & controlled monochrome luminance for text contrast
   float vignette = 1.0 - smoothstep(0.25, 1.15, length(p * vec2(0.85, 1.0)));
@@ -132,9 +133,13 @@ void main() {
   // Subtle cool-neutral silver-charcoal grading (pure white/grey/black feel)
   vec3 darkObsidian = vec3(0.02, 0.024, 0.031);
   vec3 silverLight = vec3(0.92, 0.94, 0.97);
-  vec3 color = mix(darkObsidian, silverLight, clamp(lum, 0.0, 0.56));
+  // Soft highlight roll-off instead of a hard clamp (hard clamp creates visible sharp creases)
+  float lumSoft = 0.56 * (1.0 - exp(-max(lum, 0.0) / 0.56));
+  vec3 color = mix(darkObsidian, silverLight, lumSoft);
 
-  gl_FragColor = vec4(color, 1.0);
+  // Ordered-noise dither (+-0.5/255) to remove 8-bit banding steps in dark gradients
+  float dither = (hash21(gl_FragCoord.xy + fract(u_time) * 37.0) - 0.5) / 255.0;
+  gl_FragColor = vec4(color + dither, 1.0);
 }
 `;
 
