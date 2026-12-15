@@ -114,16 +114,35 @@ body::before {
 
 /* Mobile GPU optimization */
 @media (max-width: 768px) {
+  /* Blur over an animated canvas is re-rendered every frame and causes jank on phones */
   .glass-card,
   .glass-pill {
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
   }
 
-  .glass-bar,
+  .glass-card {
+    background: rgba(22, 24, 29, 0.78);
+  }
+
+  .glass-card:hover {
+    background: rgba(30, 32, 38, 0.82);
+  }
+
+  .glass-pill {
+    background: rgba(28, 30, 36, 0.8);
+  }
+
+  .glass-bar {
+    background: rgba(7, 8, 11, 0.94);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
   .glass-modal {
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
+    background: rgba(14, 15, 19, 0.95);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
   }
 }
 

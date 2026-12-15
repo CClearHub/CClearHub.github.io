@@ -170,6 +170,10 @@ export function AmbientBackground() {
 
     const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
     const pointerFine = window.matchMedia('(pointer: fine)').matches;
+    const isMobile = !pointerFine || window.innerWidth <= 768;
+    // Cap frame rate on phones to keep scrolling smooth
+    const frameInterval = isMobile ? 1000 / 30 : 0;
+    let lastFrame = 0;
 
     const pointer = {
       targetX: 0.5,
@@ -181,7 +185,7 @@ export function AmbientBackground() {
     };
 
     const getDpr = () => {
-      if (window.innerWidth <= 768) return 0.75;
+      if (isMobile) return 0.5;
       return Math.min(window.devicePixelRatio || 1, 1.5);
     };
 
@@ -228,7 +232,7 @@ export function AmbientBackground() {
           const w = window.innerWidth;
           const h = window.innerHeight;
           // Ignore mobile address bar show/hide height changes so WebGL buffer is never wiped during scroll
-          if (!force && w === lastW && Math.abs(h - lastH) < 160) {
+          if (!force && w === lastW && (isMobile || Math.abs(h - lastH) < 160)) {
             return;
           }
           lastW = w;
@@ -266,7 +270,10 @@ export function AmbientBackground() {
             rafId = 0;
             return;
           }
-          renderFrame(now);
+          if (!frameInterval || now - lastFrame >= frameInterval) {
+            lastFrame = now;
+            renderFrame(now);
+          }
           rafId = window.requestAnimationFrame(tick);
         };
 
@@ -435,7 +442,7 @@ export function AmbientBackground() {
     <canvas
       ref={canvasRef}
       aria-hidden="true"
-      className="fixed inset-0 z-[1] h-[100lvh] w-full pointer-events-none"
+      className="fixed inset-0 z-[1] h-[100lvh] w-full pointer-events-none [transform:translateZ(0)]"
     />
   );
 }
