@@ -147,7 +147,6 @@ const ALL_APPS: AppItem[] = [
   {
     id: 'gravecord',
     name: 'Shadowcord',
-    hidden: true,
     shortDescription:
       'Нативный клиент Discord для Windows 10 и 11 на Rust (GPUI) без Electron и лишнего расхода памяти. Включает встроенный SOCKS5 (TCP + UDP для голоса и стримов) и HTTP-прокси, 328 плагинов Vencord/Equicord, магазин тем, QuickCSS и автообновления без перезапуска.',
     shortDescriptionEn:
