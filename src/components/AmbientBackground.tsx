@@ -18,8 +18,6 @@ uniform vec2 u_resolution;
 uniform vec2 u_mouse;
 uniform float u_mouseStrength;
 uniform float u_time;
-uniform float u_hexSoft;
-uniform float u_warp;
 
 float hash21(vec2 p) {
   vec3 p3 = fract(vec3(p.xyx) * 0.1031);
@@ -30,8 +28,7 @@ float hash21(vec2 p) {
 float noise(vec2 p) {
   vec2 i = floor(p);
   vec2 f = fract(p);
-  // Quintic fade (C2-continuous) so the value-noise grid never shows up as creases or square cells
-  vec2 u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+  vec2 u = f * f * (3.0 - 2.0 * f);
   float a = hash21(i);
   float b = hash21(i + vec2(1.0, 0.0));
   float c = hash21(i + vec2(0.0, 1.0));
@@ -60,19 +57,7 @@ float hexEdge(vec2 p) {
   vec2 b = mod(p - h, r) - h;
   vec2 gv = dot(a, a) < dot(b, b) ? a : b;
   float edge = max(abs(gv.x), dot(abs(gv), normalize(r)));
-#ifdef HAS_DERIV
-  // Keep the lattice line at least ~1.5 screen pixels wide so it never stair-steps
-  float aa = max(u_hexSoft, fwidth(edge) * 1.5);
-#else
-  float aa = u_hexSoft;
-#endif
-  return smoothstep(0.5 - aa, 0.5, edge);
-}
-
-// Smooth Gaussian ridge without fwidth() so mobile GPUs never hit 2x2 quad artifacts
-float ridge(float w, float baseS) {
-  float s = baseS * 1.15;
-  return exp(-(w * w) / (s * s));
+  return smoothstep(0.42, 0.5, edge);
 }
 
 void main() {
@@ -96,25 +81,29 @@ void main() {
   );
 
   vec2 r = vec2(
-    fbm(warpedP * 1.9 + 1.5 * u_warp * q + vec2(1.7, 9.2) + t * 0.22),
-    fbm(warpedP * 1.9 + 1.5 * u_warp * q + vec2(8.3, 2.8) - t * 0.18)
+    fbm(warpedP * 1.9 + 1.5 * q + vec2(1.7, 9.2) + t * 0.22),
+    fbm(warpedP * 1.9 + 1.5 * q + vec2(8.3, 2.8) - t * 0.18)
   );
 
-  float flow = fbm(warpedP * 1.45 + 1.35 * u_warp * r);
+  float flow = fbm(warpedP * 1.45 + 1.35 * r);
 
   // Sculptural silk folds
   float silk = smoothstep(0.18, 0.86, flow);
 
-  // Caustic light ridges (anti-aliased, see ridge())
-  float waveA = sin((warpedP.x * 2.4 + warpedP.y * 1.6) + r.x * 4.8 * u_warp + t * 1.3);
-  float waveB = cos((warpedP.y * 2.7 - warpedP.x * 1.4) + q.y * 4.2 * u_warp - t * 1.1);
-  float ridgeA = ridge(waveA, 0.408);
-  float ridgeB = ridge(waveB, 0.378);
-  float caustics = 1.0 - exp(-(ridgeA * 0.65 + ridgeB * 0.55) * 1.6);
+  // Caustic light ridges formed along refracted wave crests (no pow() to avoid Adreno/Mali NaN)
+  float waveA = sin((warpedP.x * 2.4 + warpedP.y * 1.6) + r.x * 4.8 + t * 1.3);
+  float waveB = cos((warpedP.y * 2.7 - warpedP.x * 1.4) + q.y * 4.2 - t * 1.1);
+  float bA = clamp(1.0 - abs(waveA), 0.0, 1.0);
+  float bA2 = bA * bA;
+  float ridgeA = bA2 * bA2 * bA2;
+  float bB = clamp(1.0 - abs(waveB), 0.0, 1.0);
+  float bB2 = bB * bB;
+  float ridgeB = bB2 * bB2 * bB2 * bB;
+  float caustics = clamp(ridgeA * 0.65 + ridgeB * 0.55, 0.0, 1.0);
 
   // Faint hexagonal crystal lattice catching the caustic light
-  // Hexagonal lattice removed: its cell-selection had discontinuities that produced hard jagged creases
-  float crystalFacet = 0.0;
+  float hex = hexEdge(warpedP + r * 0.25);
+  float crystalFacet = hex * (0.14 + 0.55 * caustics);
 
   // Studio spotlight & controlled monochrome luminance for text contrast
   float vignette = 1.0 - smoothstep(0.25, 1.15, length(p * vec2(0.85, 1.0)));
@@ -129,13 +118,9 @@ void main() {
   // Subtle cool-neutral silver-charcoal grading (pure white/grey/black feel)
   vec3 darkObsidian = vec3(0.02, 0.024, 0.031);
   vec3 silverLight = vec3(0.92, 0.94, 0.97);
-  // Soft highlight roll-off instead of a hard clamp (hard clamp creates visible sharp creases)
-  float lumSoft = 0.56 * (1.0 - exp(-max(lum, 0.0) / 0.56));
-  vec3 color = mix(darkObsidian, silverLight, lumSoft);
+  vec3 color = mix(darkObsidian, silverLight, clamp(lum, 0.0, 0.56));
 
-  // Ordered-noise dither (+-0.5/255) to remove 8-bit banding steps in dark gradients
-  float dither = (hash21(gl_FragCoord.xy + fract(u_time) * 37.0) - 0.5) / 255.0;
-  gl_FragColor = vec4(color + dither, 1.0);
+  gl_FragColor = vec4(color, 1.0);
 }
 `;
 
@@ -185,10 +170,6 @@ export function AmbientBackground() {
 
     const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
     const pointerFine = window.matchMedia('(pointer: fine)').matches;
-    const isMobile = !pointerFine || window.innerWidth <= 768;
-    // Cap frame rate on phones to keep scrolling smooth
-    const frameInterval = isMobile ? 1000 / 30 : 0;
-    let lastFrame = 0;
 
     const pointer = {
       targetX: 0.5,
@@ -200,7 +181,7 @@ export function AmbientBackground() {
     };
 
     const getDpr = () => {
-      if (isMobile) return Math.min(window.devicePixelRatio || 1, 1.25);
+      if (window.innerWidth <= 768) return 0.75;
       return Math.min(window.devicePixelRatio || 1, 1.5);
     };
 
@@ -239,8 +220,7 @@ export function AmbientBackground() {
         let uMouse = gl.getUniformLocation(program, 'u_mouse');
         let uMouseStrength = gl.getUniformLocation(program, 'u_mouseStrength');
         let uTime = gl.getUniformLocation(program, 'u_time');
-        let uHexSoft = gl.getUniformLocation(program, 'u_hexSoft');
-        let uWarp = gl.getUniformLocation(program, 'u_warp');
+
         let lastW = 0;
         let lastH = 0;
 
@@ -248,7 +228,7 @@ export function AmbientBackground() {
           const w = window.innerWidth;
           const h = window.innerHeight;
           // Ignore mobile address bar show/hide height changes so WebGL buffer is never wiped during scroll
-          if (!force && w === lastW && (isMobile || Math.abs(h - lastH) < 160)) {
+          if (!force && w === lastW && Math.abs(h - lastH) < 160) {
             return;
           }
           lastW = w;
@@ -272,16 +252,12 @@ export function AmbientBackground() {
           }
 
           const speed = motionQuery.matches ? 0.35 : 1.0;
-          const elapsed = (((now - startTime) * 0.001) * speed) % 600.0;
+          const elapsed = (((now - startTime) * 0.001) * speed) % 1000.0;
           gl.useProgram(program);
           gl.uniform2f(uResolution, canvas.width, canvas.height);
           gl.uniform2f(uMouse, pointer.x, 1.0 - pointer.y);
           gl.uniform1f(uMouseStrength, pointer.strength);
           gl.uniform1f(uTime, elapsed);
-          gl.uniform1f(uHexSoft, isMobile ? 0.2 : 0.08);
-          // Narrow phone screens squeeze the domain-warp folds into razor-sharp creases;
-          // a gentler warp keeps the same flowing look with soft, wide transitions.
-          gl.uniform1f(uWarp, isMobile ? 0.6 : 1.0);
           gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
         };
 
@@ -290,10 +266,7 @@ export function AmbientBackground() {
             rafId = 0;
             return;
           }
-          if (!frameInterval || now - lastFrame >= frameInterval) {
-            lastFrame = now;
-            renderFrame(now);
-          }
+          renderFrame(now);
           rafId = window.requestAnimationFrame(tick);
         };
 
@@ -347,8 +320,6 @@ export function AmbientBackground() {
             uMouse = gl.getUniformLocation(program, 'u_mouse');
             uMouseStrength = gl.getUniformLocation(program, 'u_mouseStrength');
             uTime = gl.getUniformLocation(program, 'u_time');
-            uHexSoft = gl.getUniformLocation(program, 'u_hexSoft');
-            uWarp = gl.getUniformLocation(program, 'u_warp');
             resize(true);
             startLoop();
           }
@@ -464,7 +435,7 @@ export function AmbientBackground() {
     <canvas
       ref={canvasRef}
       aria-hidden="true"
-      className="fixed inset-0 -z-10 h-[100lvh] w-full pointer-events-none [transform:translateZ(0)]"
+      className="fixed inset-0 -z-10 h-[100lvh] w-full pointer-events-none"
     />
   );
 }
