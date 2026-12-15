@@ -19,6 +19,7 @@ uniform vec2 u_mouse;
 uniform float u_mouseStrength;
 uniform float u_time;
 uniform float u_hexSoft;
+uniform float u_warp;
 
 float hash21(vec2 p) {
   vec3 p3 = fract(vec3(p.xyx) * 0.1031);
@@ -100,18 +101,18 @@ void main() {
   );
 
   vec2 r = vec2(
-    fbm(warpedP * 1.9 + 1.5 * q + vec2(1.7, 9.2) + t * 0.22),
-    fbm(warpedP * 1.9 + 1.5 * q + vec2(8.3, 2.8) - t * 0.18)
+    fbm(warpedP * 1.9 + 1.5 * u_warp * q + vec2(1.7, 9.2) + t * 0.22),
+    fbm(warpedP * 1.9 + 1.5 * u_warp * q + vec2(8.3, 2.8) - t * 0.18)
   );
 
-  float flow = fbm(warpedP * 1.45 + 1.35 * r);
+  float flow = fbm(warpedP * 1.45 + 1.35 * u_warp * r);
 
   // Sculptural silk folds
   float silk = smoothstep(0.18, 0.86, flow);
 
   // Caustic light ridges (anti-aliased, see ridge())
-  float waveA = sin((warpedP.x * 2.4 + warpedP.y * 1.6) + r.x * 4.8 + t * 1.3);
-  float waveB = cos((warpedP.y * 2.7 - warpedP.x * 1.4) + q.y * 4.2 - t * 1.1);
+  float waveA = sin((warpedP.x * 2.4 + warpedP.y * 1.6) + r.x * 4.8 * u_warp + t * 1.3);
+  float waveB = cos((warpedP.y * 2.7 - warpedP.x * 1.4) + q.y * 4.2 * u_warp - t * 1.1);
   float ridgeA = ridge(waveA, 0.408);
   float ridgeB = ridge(waveB, 0.378);
   float caustics = 1.0 - exp(-(ridgeA * 0.65 + ridgeB * 0.55) * 1.6);
@@ -250,6 +251,7 @@ export function AmbientBackground() {
         let uMouseStrength = gl.getUniformLocation(program, 'u_mouseStrength');
         let uTime = gl.getUniformLocation(program, 'u_time');
         let uHexSoft = gl.getUniformLocation(program, 'u_hexSoft');
+        let uWarp = gl.getUniformLocation(program, 'u_warp');
         let lastW = 0;
         let lastH = 0;
 
@@ -288,6 +290,9 @@ export function AmbientBackground() {
           gl.uniform1f(uMouseStrength, pointer.strength);
           gl.uniform1f(uTime, elapsed);
           gl.uniform1f(uHexSoft, isMobile ? 0.2 : 0.08);
+          // Narrow phone screens squeeze the domain-warp folds into razor-sharp creases;
+          // a gentler warp keeps the same flowing look with soft, wide transitions.
+          gl.uniform1f(uWarp, isMobile ? 0.6 : 1.0);
           gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
         };
 
@@ -354,6 +359,7 @@ export function AmbientBackground() {
             uMouseStrength = gl.getUniformLocation(program, 'u_mouseStrength');
             uTime = gl.getUniformLocation(program, 'u_time');
             uHexSoft = gl.getUniformLocation(program, 'u_hexSoft');
+            uWarp = gl.getUniformLocation(program, 'u_warp');
             resize(true);
             startLoop();
           }

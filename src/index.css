@@ -137,6 +137,19 @@ body::before {
     background: rgba(7, 8, 11, 0.94);
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
+    border-bottom-color: rgba(255, 255, 255, 0.05);
+  }
+
+  /* Soft fade under the header so it blends into the background instead of a hard seam */
+  .glass-bar::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 100%;
+    height: 28px;
+    pointer-events: none;
+    background: linear-gradient(to bottom, rgba(7, 8, 11, 0.6), rgba(7, 8, 11, 0));
   }
 
   .glass-modal {
