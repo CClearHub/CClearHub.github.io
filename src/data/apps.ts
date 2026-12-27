@@ -86,7 +86,7 @@ const ALL_APPS: AppItem[] = [
     ],
     downloadUrl:
       'https://github.com/CClearHub/ClearCore/releases/latest/download/ClearCore.exe',
-    githubUrl: 'https://github.com/CClearHub',
+    githubUrl: 'https://github.com/CClearHub/ClearCore',
     docs: {
       intro:
         'ClearCore — бесплатная портативная программа для резервного копирования и умного восстановления данных на Windows 10 и 11. Она сохраняет прогресс игр, конфигурации рабочих программ и нужные ветки реестра, а при переезде на чистую систему автоматически подстраивает пути и буквы дисков. Работает без инсталлятора и сторонних библиотек — достаточно одного файла.',
