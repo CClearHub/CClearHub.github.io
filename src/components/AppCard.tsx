@@ -1,4 +1,4 @@
-import { BookOpen, Download } from 'lucide-react';
+import { BookOpen } from 'lucide-react';
 import type { AppBadge, AppItem, Language } from '../data/apps';
 import { AppIcon, GitHubIcon } from './AppIcon';
 
@@ -59,27 +59,17 @@ export function AppCard({ lang, app, liveVersion, onOpenDocs }: AppCardProps) {
         </p>
       </div>
 
-      {/* Action Buttons: Download + GitHub, and full-width Documentation */}
+      {/* Action Buttons: full-width GitHub above Documentation */}
       <div className="mt-auto pt-6 space-y-2.5">
-        <div className="grid grid-cols-2 gap-2.5">
-          <a
-            href={app.downloadUrl}
-            className="min-h-11 inline-flex items-center justify-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-neutral-950 shadow-[0_6px_22px_rgba(255,255,255,0.18)] hover:bg-neutral-200 active:scale-[0.98] transition-all"
-          >
-            <Download className="w-4 h-4 shrink-0" aria-hidden="true" />
-            <span>{isEn ? 'Download' : 'Скачать'}</span>
-          </a>
-
-          <a
-            href={app.githubUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="glass-pill min-h-11 inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold text-neutral-100 hover:border-white/40 hover:text-white active:scale-[0.98] transition-all"
-          >
-            <GitHubIcon className="w-4 h-4 shrink-0" />
-            <span>GitHub</span>
-          </a>
-        </div>
+        <a
+          href={app.githubUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="glass-pill w-full min-h-11 inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold text-neutral-100 hover:border-white/40 hover:text-white active:scale-[0.99] transition-all"
+        >
+          <GitHubIcon className="w-4 h-4 shrink-0" />
+          <span>GitHub</span>
+        </a>
 
         <button
           type="button"
